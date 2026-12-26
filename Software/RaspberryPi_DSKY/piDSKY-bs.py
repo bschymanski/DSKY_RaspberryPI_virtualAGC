@@ -61,6 +61,8 @@ import neopixel
 #import PySimpleGUI as sg
 import struct
 import RPi.GPIO as GPIO
+from replay import Replay, REGISTERS
+from ha import HomeAssistant
 
 
 
@@ -70,6 +72,11 @@ cli.add_argument("--host", help="Host address of yaAGC, defaulting to localhost.
 cli.add_argument("--port", help="Port for yaAGC, defaulting to 19798.", type=int)
 cli.add_argument("--slow", help="For use on really slow host systems.")
 cli.add_argument("--idle-minutes", help="Minutes without a key press until the clock returns, 0 = never. Default 10.", type=float, default=10)
+cli.add_argument("--replay", help="Timeline for the replay, started with + while the clock is shown.",
+                 default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "replay", "apollo11.json"))
+cli.add_argument("--ha", help="Settings for the Home Assistant values on the clock.",
+                 default="/home/pi/.config/dsky/ha.json")
+cli.add_argument("--replay-speed", help="Replay speed, 1 = real time.", type=float, default=1)
 args = cli.parse_args()
 
 # Reset the raspberry pi pico, after boot it won't start correctly
@@ -908,8 +915,32 @@ old_minute = "00"
 old_second = "00"
 old_millisecond = "0"
 old_millisecond2 = "0"
+# Values from Home Assistant take the place of the clock for a few seconds.
+homeAssistant = HomeAssistant(args.ha)
+shownPage = None
+
+def showPage(page):
+    global shownPage, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
+    if page == shownPage:
+        return
+    if page is None:
+        for field in REGISTERS:
+            nextion(field, " ")
+        pixels[p_uplink_acty] = black
+        # draw date and time again
+        old_year = old_month = old_day = old_hour = old_minute = old_second = ""
+        old_millisecond = old_millisecond2 = ""
+    else:
+        number, registers = page
+        pixels[p_uplink_acty] = white
+        for field, char in zip(("VERB1", "VERB2", "NOUN1", "NOUN2"), "16%02d" % number):
+            nextion(field, char)
+        for field, char in zip(REGISTERS, registers):
+            nextion(field, char)
+    shownPage = page
+
 def clock():
-    global keypressed, idleclock, old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
+    global shownPage, keypressed, idleclock, old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
     if keypressed == 0 and idleclock == 1:
         #print (f'keypressed {keypressed} {type(keypressed)} idleclock {idleclock} {type(idleclock)}')
         pixels[p_stby] = white
@@ -920,6 +951,12 @@ def clock():
             nextion("PROG1", week[0])
             nextion("PROG2", week[1])
             old_week = week
+        showPage(homeAssistant.page(time.time()))
+        if shownPage is not None:
+            if get_char_keyboard_nonblock() in ("+", "="):
+                startReplay()
+            time.sleep(0.1)
+            return
         year = now.strftime("%Y")
         if (old_year != year):
             nextion("VERB1", year[0])
@@ -974,7 +1011,8 @@ def clock():
             old_millisecond2 = millisecond[1]
 
 
-        get_char_keyboard_nonblock()
+        if get_char_keyboard_nonblock() in ("+", "="):
+            startReplay()
         time.sleep(0.1)
         #ser.open()
         #hexData= ser.read(20).hex()
@@ -987,6 +1025,8 @@ def clock():
         print (f'keypressed {keypressed} {type(keypressed)} idleclock {idleclock} {type(idleclock)}')
         print("Display will be cleared")
         pixels[p_stby] = black
+        pixels[p_uplink_acty] = black
+        shownPage = None
         nextion_clearscreen()
         get_char_keyboard_nonblock()
         pixels[p_key_rel] = black
@@ -997,7 +1037,6 @@ def returnToClock():
     global keypressed, idleclock, pressedPRO
     global old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
     global temp_minute_old, temp_minute_old_ntp
-    print("No key pressed for a while, back to the clock")
     keypressed = 0
     idleclock = 1
     pressedPRO = False
@@ -1008,6 +1047,29 @@ def returnToClock():
     pixels.fill(black)
     nextion_vn_blink(0)
     nextion_clearscreen()
+
+# The replay of a mission. idleclock == 3 while it runs.
+replay = None
+replayStart = 0
+replayLamps = {"ALT": p_alt, "VEL": p_vel, "PROG": p_prog}
+
+def startReplay():
+    global replay, replayStart, keypressed, idleclock
+    try:
+        replay = Replay(args.replay, nextion,
+                        lambda name, on: pixels.__setitem__(replayLamps[name], yellow if on else black),
+                        nextion_compacty, nextion_vn_blink)
+    except (OSError, ValueError, KeyError) as msg:
+        print("Cannot load replay: " + str(msg))
+        return
+    print("Replay started, any key stops it")
+    global shownPage
+    shownPage = None
+    keypressed = 0
+    idleclock = 3
+    pixels.fill(black)
+    nextion_clearscreen()
+    replayStart = time.time()
 
 def gettemperature():
     global temp_minute, temp_minute_old
@@ -1144,6 +1206,7 @@ def readFromAGC():
 def eventLoop():
     global idleclock
     didSomething = False
+    replayOver = 0
     while True:
         #
         #gettemperature()
@@ -1159,9 +1222,22 @@ def eventLoop():
             if idleclock == 2:
                 # a key has been pressed, show the AGC again
                 agcRestore()
+        elif idleclock == 3:
+            while s is not None and readFromAGC():
+                pass
+            elapsed = (time.time() - replayStart) * args.replay_speed
+            running = replay.tick(elapsed)
+            if running:
+                replayOver = time.time()
+            # the last picture stays for a minute
+            if get_char_keyboard_nonblock() != "" or time.time() > replayOver + 60:
+                print("Replay ended, back to the clock")
+                returnToClock()
+            time.sleep(PULSE)
         else:
             # a key has been pressed, which means we want to play with the AGC.
             if args.idle_minutes > 0 and time.time() > lastKeyTime + 60 * args.idle_minutes:
+                print("No key pressed for a while, back to the clock")
                 returnToClock()
                 continue
 

@@ -1,0 +1,337 @@
+{
+ "title": "Apollo 11 - Landung",
+ "source": "Apollo Lunar Surface Journal, https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.landing.html",
+ "note": "Funksprueche gekuerzt. Zwischen den angesagten Werten wird linear interpoliert. Die Verb/Noun-Folge ist rekonstruiert, nicht aufgezeichnet. Register ohne Quelle bleiben leer.",
+ "tracks": {
+  "h": [
+   [
+    "102:32:35",
+    50000
+   ],
+   [
+    "102:33:05",
+    50000
+   ],
+   [
+    "102:38:32",
+    33500
+   ],
+   [
+    "102:39:50",
+    21000
+   ],
+   [
+    "102:40:47",
+    16000
+   ],
+   [
+    "102:40:55",
+    13500
+   ],
+   [
+    "102:41:10",
+    7000
+   ],
+   [
+    "102:41:51",
+    5000
+   ],
+   [
+    "102:42:13",
+    3000
+   ],
+   [
+    "102:42:24",
+    2000
+   ],
+   [
+    "102:42:37",
+    1000
+   ],
+   [
+    "102:43:01",
+    750
+   ],
+   [
+    "102:43:07",
+    700
+   ],
+   [
+    "102:43:11",
+    600
+   ],
+   [
+    "102:43:16",
+    540
+   ],
+   [
+    "102:43:26",
+    400
+   ],
+   [
+    "102:43:33",
+    350
+   ],
+   [
+    "102:43:35",
+    330
+   ],
+   [
+    "102:43:46",
+    300
+   ],
+   [
+    "102:43:52",
+    270
+   ],
+   [
+    "102:44:07",
+    250
+   ],
+   [
+    "102:44:16",
+    220
+   ],
+   [
+    "102:44:24",
+    200
+   ],
+   [
+    "102:44:31",
+    160
+   ],
+   [
+    "102:44:40",
+    120
+   ],
+   [
+    "102:44:45",
+    100
+   ],
+   [
+    "102:44:54",
+    75
+   ],
+   [
+    "102:45:08",
+    60
+   ],
+   [
+    "102:45:17",
+    40
+   ],
+   [
+    "102:45:21",
+    30
+   ],
+   [
+    "102:45:25",
+    20
+   ],
+   [
+    "102:45:40",
+    0
+   ]
+  ],
+  "hdot": [
+   [
+    "102:41:51",
+    -100
+   ],
+   [
+    "102:42:13",
+    -70
+   ],
+   [
+    "102:42:24",
+    -50
+   ],
+   [
+    "102:42:37",
+    -30
+   ],
+   [
+    "102:43:01",
+    -23
+   ],
+   [
+    "102:43:07",
+    -21
+   ],
+   [
+    "102:43:11",
+    -19
+   ],
+   [
+    "102:43:16",
+    -15
+   ],
+   [
+    "102:43:26",
+    -9
+   ],
+   [
+    "102:43:33",
+    -4
+   ],
+   [
+    "102:43:35",
+    -3.5
+   ],
+   [
+    "102:43:46",
+    -3.5
+   ],
+   [
+    "102:43:52",
+    -1.5
+   ],
+   [
+    "102:44:07",
+    -2.5
+   ],
+   [
+    "102:44:16",
+    -3.5
+   ],
+   [
+    "102:44:24",
+    -4.5
+   ],
+   [
+    "102:44:26",
+    -5.5
+   ],
+   [
+    "102:44:31",
+    -6.5
+   ],
+   [
+    "102:44:33",
+    -5.5
+   ],
+   [
+    "102:44:45",
+    -3.5
+   ],
+   [
+    "102:44:54",
+    -0.5
+   ],
+   [
+    "102:45:08",
+    -2.5
+   ],
+   [
+    "102:45:21",
+    -2.5
+   ],
+   [
+    "102:45:25",
+    -0.5
+   ],
+   [
+    "102:45:40",
+    0
+   ]
+  ],
+  "fwd": [
+   [
+    "102:43:26",
+    58
+   ],
+   [
+    "102:43:46",
+    47
+   ],
+   [
+    "102:44:07",
+    19
+   ],
+   [
+    "102:44:16",
+    13
+   ],
+   [
+    "102:44:23",
+    11
+   ],
+   [
+    "102:44:33",
+    9
+   ],
+   [
+    "102:44:45",
+    9
+   ],
+   [
+    "102:44:54",
+    6
+   ],
+   [
+    "102:45:08",
+    2
+   ],
+   [
+    "102:45:25",
+    4
+   ],
+   [
+    "102:45:40",
+    0
+   ]
+  ]
+ },
+ "events": [
+  {"t": "102:32:35", "prog": "63", "verb": "06", "noun": "62", "tig": "102:33:05", "say": "Aldrin: Camera's running."},
+  {"t": "102:32:50", "say": "Armstrong: Okay, the override at 5 seconds. Descent armed."},
+  {"t": "102:33:00", "verb": "99", "flash": true},
+  {"t": "102:33:03", "lamps": {"ALT": true, "VEL": true}, "say": "Aldrin: Altitude light's on."},
+  {"t": "102:33:05", "verb": "06", "noun": "63", "flash": false, "say": "Armstrong: Proceed."},
+  {"t": "102:33:11", "say": "Aldrin: Ignition."},
+  {"t": "102:33:25", "say": "Aldrin: Throttle up. Looks good!"},
+  {"t": "102:34:16", "say": "Houston: Eagle, we've got you now. It's looking good."},
+  {"t": "102:35:01", "say": "Aldrin: AGS and PGNS agree very closely."},
+  {"t": "102:36:18", "say": "Armstrong: Our position checks down range show us to be a little long."},
+  {"t": "102:36:46", "say": "Armstrong: Rolling over."},
+  {"t": "102:37:22", "say": "Houston: You are Go to continue powered descent."},
+  {"t": "102:38:04", "say": "Aldrin: We got good lock-on."},
+  {"t": "102:38:11", "lamps": {"ALT": false, "VEL": false}, "say": "Aldrin: Altitude light's out. Delta-H is minus 2,900."},
+  {"t": "102:38:26", "lamps": {"PROG": true}, "say": "Armstrong: Program Alarm."},
+  {"t": "102:38:30", "verb": "05", "noun": "09", "alarm": "1202", "say": "Armstrong: It's a 1202."},
+  {"t": "102:38:42", "say": "Armstrong: Give us a reading on the 1202 Program Alarm."},
+  {"t": "102:38:53", "verb": "06", "noun": "63", "alarm": null, "lamps": {"PROG": false}, "say": "Houston: We're Go on that alarm."},
+  {"t": "102:39:14", "verb": "16", "noun": "68", "lamps": {"PROG": true}, "say": "Aldrin: Same alarm, and it appears to come up when we have a 16/68 up."},
+  {"t": "102:39:20", "verb": "06", "noun": "63", "lamps": {"PROG": false}, "say": "Houston: We'll monitor your Delta-H."},
+  {"t": "102:39:34", "say": "Aldrin: Wow! Throttle down..."},
+  {"t": "102:40:08", "say": "Houston: At 7 minutes, you're looking great to us, Eagle."},
+  {"t": "102:41:12", "say": "Houston: Eagle, you've got 30 seconds to P64."},
+  {"t": "102:41:32", "prog": "64", "noun": "64", "say": "Armstrong: P64."},
+  {"t": "102:41:51", "say": "Armstrong: 5000. 100 feet per second is good."},
+  {"t": "102:42:08", "say": "Houston: Eagle, Houston. You're Go for landing."},
+  {"t": "102:42:19", "lamps": {"PROG": true}, "say": "Aldrin: Program Alarm. 1201"},
+  {"t": "102:42:24", "verb": "05", "noun": "09", "alarm": "1201", "say": "Armstrong: 1201."},
+  {"t": "102:42:31", "verb": "06", "noun": "64", "alarm": null, "lamps": {"PROG": false}, "say": "Aldrin: 2000 feet."},
+  {"t": "102:42:33", "lpd": 47, "say": "Aldrin: 47 degrees."},
+  {"t": "102:42:41", "lamps": {"PROG": true}, "say": "Houston: Roger. 1202. We copy it."},
+  {"t": "102:42:45", "lamps": {"PROG": false}},
+  {"t": "102:43:01", "lpd": 35, "say": "Aldrin: 35 degrees. 750. Coming down at 23."},
+  {"t": "102:43:07", "lpd": 33, "say": "Aldrin: 700 feet, 21 down, 33 degrees."},
+  {"t": "102:43:16", "lpd": 30, "say": "Aldrin: 540 feet, down at 15."},
+  {"t": "102:43:22", "prog": "66", "noun": "60"},
+  {"t": "102:43:26", "say": "Aldrin: 400 feet, down at 9. 58 forward."},
+  {"t": "102:43:46", "say": "Aldrin: 300 feet, down 3 1/2, 47 forward. Slow it up."},
+  {"t": "102:44:02", "say": "Armstrong: Looks like a good area here."},
+  {"t": "102:44:13", "lamps": {"ALT": true, "VEL": true}, "say": "Aldrin: Altitude velocity lights."},
+  {"t": "102:44:40", "lamps": {"ALT": false, "VEL": false}, "say": "Aldrin: 120 feet."},
+  {"t": "102:44:45", "say": "Aldrin: 100 feet, 3 1/2 down, 9 forward. Quantity light."},
+  {"t": "102:45:02", "say": "Houston: 60 seconds."},
+  {"t": "102:45:17", "say": "Aldrin: 40 feet, down 2 1/2. Picking up some dust."},
+  {"t": "102:45:31", "say": "Houston: 30 seconds."},
+  {"t": "102:45:40", "say": "Aldrin: Contact Light."},
+  {"t": "102:45:43", "say": "Armstrong: Shutdown."},
+  {"t": "102:45:44", "say": "Aldrin: Okay. Engine Stop."},
+  {"t": "102:45:58", "prog": "68", "verb": "06", "noun": "43", "say": "Armstrong: Houston, Tranquility Base here. The Eagle has landed."},
+  {"t": "102:46:06", "say": "Houston: Roger, Twan... Tranquility. We copy you on the ground."}
+ ]
+}
