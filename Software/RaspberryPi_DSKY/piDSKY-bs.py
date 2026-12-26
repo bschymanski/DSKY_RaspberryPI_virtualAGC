@@ -69,6 +69,7 @@ cli = argparse.ArgumentParser()
 cli.add_argument("--host", help="Host address of yaAGC, defaulting to localhost.")
 cli.add_argument("--port", help="Port for yaAGC, defaulting to 19798.", type=int)
 cli.add_argument("--slow", help="For use on really slow host systems.")
+cli.add_argument("--idle-minutes", help="Minutes without a key press until the clock returns, 0 = never. Default 10.", type=float, default=10)
 args = cli.parse_args()
 
 # Reset the raspberry pi pico, after boot it won't start correctly
@@ -176,7 +177,7 @@ def nextion_vn_blink(status):
 #nextion_compacty("0")
 
 def nextion_clearscreen():
-    nextion_compacty(0)
+    nextion_compacty("0")
     sleep(nextion_sleep)
     nextion("VERB1", " ")
     sleep(nextion_sleep)
@@ -443,8 +444,9 @@ echoOn(False)
 # that support.
 pressedPRO = False
 timePRO = 0
+lastKeyTime = time.time()
 def get_char_keyboard_nonblock():
-    global pressedPRO, timePRO, keypressed
+    global pressedPRO, timePRO, keypressed, lastKeyTime
     fd = sys.stdin.fileno()
     oldterm = termios.tcgetattr(fd)
     newattr = termios.tcgetattr(fd)
@@ -466,6 +468,7 @@ def get_char_keyboard_nonblock():
         c = 'PR'
     if c != "":
         keypressed = 1
+        lastKeyTime = time.time()
     return c
 
 # The following dictionary gives, for each indicator lamp:
@@ -566,6 +569,56 @@ last163 = 1234567
 plusMinusState1 = 0
 plusMinusState2 = 0
 plusMinusState3 = 0
+# What the AGC currently wants to show. It is kept up to date in clock mode too,
+# so it can be restored when a key brings the DSKY back from the clock.
+agcTexts = {}
+agcLamps = {}
+agcCompActy = "0"
+agcVnBlink = 0
+
+def agcVisible():
+    return idleclock == 2
+
+def agcText(field, text):
+    agcTexts[field] = text
+    if agcVisible():
+        nextion(field, text)
+
+def agcLamp(lamp, color):
+    agcLamps[lamp] = color
+    if agcVisible():
+        pixels[lamp] = color
+
+def agcSetCompActy(status):
+    global agcCompActy
+    agcCompActy = status
+    if agcVisible():
+        nextion_compacty(status)
+
+def agcSetVnBlink(status):
+    global agcVnBlink
+    agcVnBlink = status
+    if agcVisible():
+        nextion_vn_blink(status)
+
+def agcRestore():
+    for field, text in agcTexts.items():
+        nextion(field, text)
+        sleep(nextion_sleep)
+    for lamp, color in agcLamps.items():
+        pixels[lamp] = color
+    nextion_compacty(agcCompActy)
+    nextion_vn_blink(agcVnBlink)
+
+# Bit 0 of state is the plus relay, bit 1 the minus relay.
+def agcSign(field, state):
+    if state & 1:
+        agcText(field, "+")
+    elif state & 2:
+        agcText(field, "-")
+    else:
+        agcText(field, " ")
+
 def outputFromAGC(channel, value):
     # These lastNN values are just used to cut down on the number of messages printed,
     # when the same value is output over and over again to the same channel, because
@@ -585,19 +638,19 @@ def outputFromAGC(channel, value):
                 sd = codeToString(ddddd)
             if aaaa == 11:
                 print(sc + " -> M1   " + sd + " -> M2")
-                nextion("PROG1", sc)
-                nextion("PROG2", sd)
+                agcText("PROG1", sc)
+                agcText("PROG2", sd)
             elif aaaa == 10:
                 print(sc + " -> V1   " + sd + " -> V2")
-                nextion("VERB1", sc)
-                nextion("VERB2", sd)
+                agcText("VERB1", sc)
+                agcText("VERB2", sd)
             elif aaaa == 9:
                 print(sc + " -> N1   " + sd + " -> N2")
-                nextion("NOUN1", sc)
-                nextion("NOUN2", sd)
+                agcText("NOUN1", sc)
+                agcText("NOUN2", sd)
             elif aaaa == 8:
                 print("          " + sd + " -> 11")
-                nextion("R1_2", sd)
+                agcText("R1_2", sd)
             elif aaaa == 7:
                 plusMinus = "  "
                 if b != 0:
@@ -606,15 +659,10 @@ def outputFromAGC(channel, value):
                 else:
                     plusMinusState1 &= ~1
                 # 
-                if ((plusMinusState1 == 0) and (plusMinus == "1+")):
-                    nextion("R1_1", " ")
-                elif ((plusMinusState1 == 0) and (plusMinus == "  ")):
-                    nextion("R1_1", " ")	
-                elif (plusMinusState1 == 1 and plusMinus == "1+"):
-                    nextion("R1_1", "+")
+                agcSign("R1_1", plusMinusState1)
                 print(sc + " -> 12   " + sd + " -> 13   " + plusMinus  + str(plusMinusState1))
-                nextion("R1_3", sc)
-                nextion("R1_4", sd)
+                agcText("R1_3", sc)
+                agcText("R1_4", sd)
             elif aaaa == 6:
                 plusMinus = "  "
                 if b != 0:
@@ -623,15 +671,10 @@ def outputFromAGC(channel, value):
                 else:
                     plusMinusState1 &= ~2
 
-                if ((plusMinusState1 == 0) and (plusMinus == "1-")):
-                    nextion("R1_1", " ")
-                elif ((plusMinusState1 == 0) and (plusMinus == "  ")):
-                    nextion("R1_1", " ")
-                elif (plusMinusState1 == 1 and plusMinus == "1-"):
-                    nextion("R1_1", "-")
+                agcSign("R1_1", plusMinusState1)
                 print(sc + " -> 14   " + sd + " -> 15   " + plusMinus + str(plusMinusState1))
-                nextion("R1_5", sc)
-                nextion("R1_6", sd)
+                agcText("R1_5", sc)
+                agcText("R1_6", sd)
             elif aaaa == 5:
                 plusMinus = "  "
                 if b != 0:
@@ -639,15 +682,10 @@ def outputFromAGC(channel, value):
                     plusMinusState2 |= 1
                 else:
                     plusMinusState2 &= ~1
-                if ((plusMinusState2 == 0) and (plusMinus == "2+")):
-                    nextion("R2_1", " ")
-                elif ((plusMinusState2 == 0) and (plusMinus == "  ")):
-                    nextion("R2_1", " ")
-                elif (plusMinusState2 == 1 and plusMinus == "2+"):
-                    nextion("R2_1", "+")
+                agcSign("R2_1", plusMinusState2)
                 print(sc + " -> 21   " + sd + " -> 22   " + plusMinus + str(plusMinusState2))
-                nextion("R2_2", sc)
-                nextion("R2_3", sd)
+                agcText("R2_2", sc)
+                agcText("R2_3", sd)
             elif aaaa == 4:
                 plusMinus = "  "
                 if b != 0:
@@ -655,19 +693,14 @@ def outputFromAGC(channel, value):
                     plusMinusState2 |= 2
                 else:
                     plusMinusState2 &= ~2
-                if ((plusMinusState2 == 0) and (plusMinus == "2-")):
-                    nextion("R2_1", " ")
-                elif ((plusMinusState2 == 0) and (plusMinus == " ")):
-                    nextion("R2_1", " ")
-                elif (plusMinusState2 == 1 and plusMinus == "2-"):
-                    nextion("R2_1", "-")
+                agcSign("R2_1", plusMinusState2)
                 print(sc + " -> 23   " + sd + " -> 24   " + plusMinus + str(plusMinusState2))
-                nextion("R2_4", sc)
-                nextion("R2_5", sd)
+                agcText("R2_4", sc)
+                agcText("R2_5", sd)
             elif aaaa == 3:
                 print(sc + " -> 25   " + sd + " -> 31")
-                nextion("R2_6", sc)
-                nextion("R3_2", sd)
+                agcText("R2_6", sc)
+                agcText("R3_2", sd)
             elif aaaa == 2:
                 plusMinus = "  "
                 if b != 0:
@@ -675,114 +708,104 @@ def outputFromAGC(channel, value):
                     plusMinusState3 |= 1
                 else:
                     plusMinusState3 &= ~1
-                if (plusMinusState3 == 0 and plusMinus == "3+"):
-                    nextion("R3_1", " ")
-                elif (plusMinusState3 == 0 and plusMinus == "  "):
-                    nextion("R3_1", " ")
-                elif (plusMinusState3 == 1 and plusMinus == "3+"):
-                    nextion("R3_1", "+")	
+                agcSign("R3_1", plusMinusState3)
                 print(sc + " -> 32   " + sd + " -> 33   " + plusMinus + str(plusMinusState3))
-                nextion("R3_3", sc)
-                nextion("R3_4", sd)
+                agcText("R3_3", sc)
+                agcText("R3_4", sd)
             elif aaaa == 1:
                 plusMinus = "  "
                 if b != 0:
                     plusMinus = "3-"
                     plusMinusState3 |= 2
-                    #nextion("R3_1", "-")
+                    
                 else:
                     plusMinusState3 &= ~2
-                    #nextion("R3_1", " ")
-                if (plusMinusState3 == 0 and plusMinus == "3-"):
-                    nextion("R3_1", " ")
-                elif (plusMinusState3 == 0 and plusMinus == "  "):
-                    nextion("R3_1", " ")
-                elif (plusMinusState3 == 1 and plusMinus == "3-"):
-                    nextion("R3_1", "-")	
+                    
+                agcSign("R3_1", plusMinusState3)
                 print(sc + " -> 34   " + sd + " -> 35   " + plusMinus + str(plusMinusState3))
-                nextion("R3_5", sc)
-                nextion("R3_6", sd)
+                agcText("R3_5", sc)
+                agcText("R3_6", sd)
             elif aaaa == 12:
                 vel = "VEL OFF         "
                 if (value & 0x04) != 0:
                     vel = "VEL ON          "
                     updateLampStatuses("VEL", True)
-                    pixels[p_vel] = yellow
+                    agcLamp(p_vel, yellow)
                 else:
                     updateLampStatuses("VEL", False)
-                    pixels[p_vel] = black
+                    agcLamp(p_vel, black)
                 noAtt = "NO ATT OFF      "
                 if (value & 0x08) != 0:
                     noAtt = "NO ATT ON       "
                     updateLampStatuses("NO ATT", True)
-                    pixels[p_no_att] = white
+                    agcLamp(p_no_att, white)
                 else:
                     updateLampStatuses("NO ATT", False)
-                    pixels[p_no_att] = black
+                    agcLamp(p_no_att, black)
                 alt = "ALT OFF         "
                 if (value & 0x10) != 0:
                     alt = "ALT ON          "
                     updateLampStatuses("ALT", True)
-                    pixels[p_alt] = yellow
+                    agcLamp(p_alt, yellow)
                 else:
                     updateLampStatuses("ALT", False)
-                    pixels[p_alt] = black
+                    agcLamp(p_alt, black)
                 gimbalLock = "GIMBAL LOCK OFF "
                 if (value & 0x20) != 0:
                     gimbalLock = "GIMBAL LOCK ON  "
                     updateLampStatuses("GIMBAL LOCK", True)
-                    pixels[p_gimbal_lock] = yellow
+                    agcLamp(p_gimbal_lock, yellow)
                 else:
                     updateLampStatuses("GIMBAL LOCK", False)
-                    pixels[p_gimbal_lock] = black
+                    agcLamp(p_gimbal_lock, black)
                 tracker = "TRACKER OFF     "
                 if (value & 0x80) != 0:
                     tracker = "TRACKER ON      "
                     updateLampStatuses("TRACKER", True)
-                    pixels[p_tracker] = yellow
+                    agcLamp(p_tracker, yellow)
                 else:
                     updateLampStatuses("TRACKER", False)
-                    pixels[p_tracker] = black
+                    agcLamp(p_tracker, black)
                 prog = "PROG OFF        "
                 if (value & 0x100) != 0:
                     prog = "PROG ON         "
                     updateLampStatuses("PROG", True)
-                    pixels[p_prog] = yellow
+                    agcLamp(p_prog, yellow)
                 else:
                     updateLampStatuses("PROG", False)
-                    pixels[p_prog] = black
+                    agcLamp(p_prog, black)
                 #print(vel + "   " + noAtt + "   " + alt + "   " + gimbalLock + "   " + tracker + "   " + prog)
                 updateLamps()
         elif channel == 0o11:
             last11 = value
             compActy = "COMP ACTY OFF   "
-            nextion_compacty("0")
+            agcSetCompActy("0")
             if (value & 0x02) != 0:
                 compActy = "COMP ACTY ON    "
-                nextion_compacty("1")
+                agcSetCompActy("1")
             uplinkActy = "UPLINK ACTY OFF "
-            pixels[p_uplink_acty] = black
+            agcLamp(p_uplink_acty, black)
             if (value & 0x04) != 0:
                 uplinkActy = "UPLINK ACTY ON  "
                 updateLampStatuses("UPLINK ACTY", True)
-                pixels[p_uplink_acty] = white
+                agcLamp(p_uplink_acty, white)
                 #nextion_compacty("1")
             else:
                 updateLampStatuses("UPLINK ACTY", False)
                 #nextion_compacty("0")
-                pixels[p_uplink_acty] = black
+                agcLamp(p_uplink_acty, black)
             flashing = "V/N NO FLASH    "
             if (value & 0x20) != 0:
                 if not vnFlashing:
                     vnFlashing = True
                     flashing = "V/N FLASH       "
                     #pixels[p_clk] = white
-                    nextion_vn_blink(1)
+                    agcSetVnBlink(1)
             else:
                 if vnFlashing != False:
                     vnFlashing = False
                     #pixels[p_clk] = black
-                    nextion_vn_blink(0)
+                    agcSetVnBlink(0)
             #print(compActy + "   " + uplinkActy + "   " + "   " + flashing)
             updateLamps()
         elif channel == 0o13:
@@ -797,43 +820,43 @@ def outputFromAGC(channel, value):
             if (value & 0x08) != 0:
                 temp = "TEMP ON         "
                 updateLampStatuses("TEMP", True)
-                pixels[p_temp] = yellow
+                agcLamp(p_temp, yellow)
             else:
                 temp = "TEMP OFF        "
                 updateLampStatuses("TEMP", False)
-                pixels[p_temp] = black
+                agcLamp(p_temp, black)
             if (value & 0o400) != 0:
                 standby = "DSKY STANDBY ON "
                 updateLampStatuses("DSKY STANDBY", True)
-                pixels[p_stby] = white
+                agcLamp(p_stby, white)
             else:
                 standby = "DSKY STANDBY OFF"
                 updateLampStatuses("DSKY STANDBY", False)
-                pixels[p_stby] = black
+                agcLamp(p_stby, black)
             if (value & 0o20) != 0:
                 keyRel = "KEY REL ON      "
                 updateLampStatuses("KEY REL", True)
-                pixels[p_key_rel] = white
+                agcLamp(p_key_rel, white)
             else:
                 keyRel = "KEY REL OFF     "
                 updateLampStatuses("KEY REL", False)
-                pixels[p_key_rel] = black
+                agcLamp(p_key_rel, black)
             if (value & 0o100) != 0:
                 oprErr = "OPR ERR FLASH   "
                 updateLampStatuses("OPR ERR", True)
-                pixels[p_opr_err] = white
+                agcLamp(p_opr_err, white)
             else:
                 oprErr = "OPR ERR OFF     "
                 updateLampStatuses("OPR ERR", False)
-                pixels[p_opr_err] = black
+                agcLamp(p_opr_err, black)
             if (value & 0o200) != 0:
                 restart = "RESTART ON    "
                 updateLampStatuses("RESTART", True)
-                pixels[p_restart] = yellow
+                agcLamp(p_restart, yellow)
             else:
                 restart = "RESTART OFF     "
                 updateLampStatuses("RESTART", False)
-                pixels[p_restart] = black
+                agcLamp(p_restart, black)
             #print(temp + "   " + standby + "   " + keyRel + "   " + oprErr + "   " + restart)
         else:
             print("Received from yaAGC: " + oct(value) + " -> channel " + oct(channel))
@@ -843,27 +866,32 @@ def outputFromAGC(channel, value):
 # Generic initialization (TCP socket setup).  Has no target-specific code, and 
 # shouldn't need to be modified unless there are bugs.
 
-s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-s.setblocking(0)
+s = None
+lastConnectTry = 0
 
+# Tries once per second to reach yaAGC. Returns True when connected.
 def connectToAGC():
-    while True:
-        try:
-            s.connect((TCP_IP, TCP_PORT))
-            print("Connected to yaAGC (" + TCP_IP + ":" + str(TCP_PORT) + ")")
-            break
-        except socket.error as msg:
-            print("Could not connect to yaAGC (" + TCP_IP + ":" + str(TCP_PORT) + "), exiting: " + str(msg))
-            time.sleep(1)
-            # The following provides a clean exit from the program by simply 
-            # hitting any key.  However if get_char_keyboard_nonblock isn't
-            # defined, just delete the next 4 lines and use Ctrl-C to exit instead.
-            ch = get_char_keyboard_nonblock()
-            if ch != "":
-                print("Exiting ...")
-                sys.exit()
-connectToAGCneeded = 0
-#connectToAGC()
+    global s, lastConnectTry
+    if s is not None:
+        return True
+    if time.time() < lastConnectTry + 1:
+        return False
+    lastConnectTry = time.time()
+    try:
+        s = socket.create_connection((TCP_IP, TCP_PORT), timeout=1)
+        s.setblocking(False)
+    except OSError as msg:
+        s = None
+        print("Could not connect to yaAGC (" + TCP_IP + ":" + str(TCP_PORT) + "), retrying: " + str(msg))
+        return False
+    print("Connected to yaAGC (" + TCP_IP + ":" + str(TCP_PORT) + ")")
+    return True
+
+def disconnectAGC():
+    global s
+    print("Lost connection to yaAGC")
+    s.close()
+    s = None
 
 ###################################################################################
 # Event loop.  Just check periodically for output from yaAGC (in which case the
@@ -887,7 +915,7 @@ def clock():
         pixels[p_stby] = white
         pixels[p_key_rel] = white
         now = datetime.now() # current date and time
-        week = now.strftime("%W")
+        week = now.strftime("%V")
         if (old_week != week):
             nextion("PROG1", week[0])
             nextion("PROG2", week[1])
@@ -964,6 +992,23 @@ def clock():
         pixels[p_key_rel] = black
         idleclock = 2
 
+# Leave AGC mode and show the clock again.
+def returnToClock():
+    global keypressed, idleclock, pressedPRO
+    global old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
+    global temp_minute_old, temp_minute_old_ntp
+    print("No key pressed for a while, back to the clock")
+    keypressed = 0
+    idleclock = 1
+    pressedPRO = False
+    # forget what was drawn last, so that everything is drawn again
+    old_week = old_year = old_month = old_day = old_hour = old_minute = old_second = ""
+    old_millisecond = old_millisecond2 = ""
+    temp_minute_old = temp_minute_old_ntp = "--"
+    pixels.fill(black)
+    nextion_vn_blink(0)
+    nextion_clearscreen()
+
 def gettemperature():
     global temp_minute, temp_minute_old
     now_temp = datetime.now() # current date and time
@@ -1020,94 +1065,112 @@ def check_ntp(args = '-c rv'):
             pixels[p_tracker] = black
 
 
-def eventLoop():
-    # Buffer for a packet received from yaAGC.
-    packetSize = 4
-    inputBuffer = bytearray(packetSize)
-    leftToRead = packetSize
+# Collects the bytes of one 4-byte packet from yaAGC.
+packetSize = 4
+inputBuffer = bytearray(packetSize)
+leftToRead = packetSize
+view = memoryview(inputBuffer)
+
+def resetPacket():
+    global view, leftToRead
     view = memoryview(inputBuffer)
-    global keypressed, idleclock, connectToAGCneeded
+    leftToRead = packetSize
+
+# Reads what yaAGC has sent and handles at most one packet.
+# Returns True if a packet was completed.
+def readFromAGC():
+    global view, leftToRead
+    # Check for packet data received from yaAGC and process it.
+    # While these packets are always exactly 4
+    # bytes long, since the socket is non-blocking, any individual read
+    # operation may yield less bytes than that, so the buffer may accumulate data
+    # over time until it fills.
+    try:
+        numNewBytes = s.recv_into(view, leftToRead)
+    except BlockingIOError:
+        return False
+    except OSError:
+        numNewBytes = 0
+    if numNewBytes == 0:
+        disconnectAGC()
+        resetPacket()
+        return False
+    view = view[numNewBytes:]
+    leftToRead -= numNewBytes
+    if leftToRead != 0:
+        return False
+    # Prepare for next read attempt.
+    resetPacket()
+    # Parse the packet just read, and call outputFromAGC().
+    # Start with a sanity check.
+    ok = 1
+    if (inputBuffer[0] & 0xF0) != 0x00:
+        ok = 0
+    elif (inputBuffer[1] & 0xC0) != 0x40:
+        ok = 0
+    elif (inputBuffer[2] & 0xC0) != 0x80:
+        ok = 0
+    elif (inputBuffer[3] & 0xC0) != 0xC0:
+        ok = 0
+    # Packet has the various signatures we expect.
+    if ok == 0:
+        # Note that, depending on the yaAGC version, it occasionally
+        # sends either a 1-byte packet (just 0xFF, older versions)
+        # or a 4-byte packet (0xFF 0xFF 0xFF 0xFF, newer versions)
+        # just for pinging the client.  These packets hold no
+        # data and need to be ignored, but for other corrupted packets
+        # we print a message. And try to realign past the corrupted
+        # bytes.
+        if inputBuffer[0] != 0xff or inputBuffer[1] != 0xff or inputBuffer[2] != 0xff or inputBuffer[2] != 0xff:
+            if inputBuffer[0] != 0xff:
+                print("Illegal packet: " + hex(inputBuffer[0]) + " " + hex(inputBuffer[1]) + " " + hex(inputBuffer[2]) + " " + hex(inputBuffer[3]))
+            for i in range(1,packetSize):
+                if (inputBuffer[i] & 0xF0) == 0:
+                    j = 0
+                    for k in range(i,4):
+                        inputBuffer[j] = inputBuffer[k]
+                        j += 1
+                    view = view[j:]
+                    leftToRead = packetSize - j
+    else:
+        channel = (inputBuffer[0] & 0x0F) << 3
+        channel |= (inputBuffer[1] & 0x38) >> 3
+        value = (inputBuffer[1] & 0x07) << 12
+        value |= (inputBuffer[2] & 0x3F) << 6
+        value |= (inputBuffer[3] & 0x3F)
+        outputFromAGC(channel, value)
+    return True
+
+def eventLoop():
+    global idleclock
     didSomething = False
     while True:
         #
         #gettemperature()
         #check_ntp()
-        if keypressed == 0 and idleclock == 1:
-            #print (f'keypressed {keypressed} {type(keypressed)} idleclock {idleclock} {type(idleclock)}')
+        if idleclock == 1:
+            if keypressed == 0:
+                # keep following the AGC while the clock is shown
+                while s is not None and readFromAGC():
+                    pass
             gettemperature()
             check_ntp()
             clock()
-        elif keypressed == 1 and idleclock == 1:
-            #print (f'keypressed {keypressed} {type(keypressed)} idleclock {idleclock} {type(idleclock)}')
-            gettemperature()
-            check_ntp()
-            clock()
-        elif keypressed == 1 and idleclock == 2:
+            if idleclock == 2:
+                # a key has been pressed, show the AGC again
+                agcRestore()
+        else:
             # a key has been pressed, which means we want to play with the AGC.
-            # we should connect to the AGC then
-            if connectToAGCneeded == 0:
-                connectToAGC()
-                connectToAGCneeded = 1
+            if args.idle_minutes > 0 and time.time() > lastKeyTime + 60 * args.idle_minutes:
+                returnToClock()
+                continue
 
             if not didSomething:
                 time.sleep(PULSE)
             didSomething = False
-            # Check for packet data received from yaAGC and process it.
-            # While these packets are always exactly 4
-            # bytes long, since the socket is non-blocking, any individual read
-            # operation may yield less bytes than that, so the buffer may accumulate data
-            # over time until it fills.	
-            try:
-                numNewBytes = s.recv_into(view, leftToRead)
-            except:
-                numNewBytes = 0
-            if numNewBytes > 0:
-                view = view[numNewBytes:]
-                leftToRead -= numNewBytes
-                if leftToRead == 0:
-                    # Prepare for next read attempt.
-                    view = memoryview(inputBuffer)
-                    leftToRead = packetSize
-                    # Parse the packet just read, and call outputFromAGC().
-                    # Start with a sanity check.
-                    ok = 1
-                    if (inputBuffer[0] & 0xF0) != 0x00:
-                        ok = 0
-                    elif (inputBuffer[1] & 0xC0) != 0x40:
-                        ok = 0
-                    elif (inputBuffer[2] & 0xC0) != 0x80:
-                        ok = 0
-                    elif (inputBuffer[3] & 0xC0) != 0xC0:
-                        ok = 0
-                    # Packet has the various signatures we expect.
-                    if ok == 0:
-                        # Note that, depending on the yaAGC version, it occasionally
-                        # sends either a 1-byte packet (just 0xFF, older versions)
-                        # or a 4-byte packet (0xFF 0xFF 0xFF 0xFF, newer versions)
-                        # just for pinging the client.  These packets hold no
-                        # data and need to be ignored, but for other corrupted packets
-                        # we print a message. And try to realign past the corrupted
-                        # bytes.
-                        if inputBuffer[0] != 0xff or inputBuffer[1] != 0xff or inputBuffer[2] != 0xff or inputBuffer[2] != 0xff:
-                            if inputBuffer[0] != 0xff:
-                                print("Illegal packet: " + hex(inputBuffer[0]) + " " + hex(inputBuffer[1]) + " " + hex(inputBuffer[2]) + " " + hex(inputBuffer[3]))
-                            for i in range(1,packetSize):
-                                if (inputBuffer[i] & 0xF0) == 0:
-                                    j = 0
-                                    for k in range(i,4):
-                                        inputBuffer[j] = inputBuffer[k]
-                                        j += 1
-                                    view = view[j:]
-                                    leftToRead = packetSize - j
-                    else:
-                        channel = (inputBuffer[0] & 0x0F) << 3
-                        channel |= (inputBuffer[1] & 0x38) >> 3
-                        value = (inputBuffer[1] & 0x07) << 12
-                        value |= (inputBuffer[2] & 0x3F) << 6
-                        value |= (inputBuffer[3] & 0x3F)
-                        outputFromAGC(channel, value)
-                    didSomething = True
-            
+            if connectToAGC() and readFromAGC():
+                didSomething = True
+
             # Check for locally-generated data for which we must generate messages
             # to yaAGC over the socket.  In theory, the externalData list could contain
             # any number of channel operations, but in practice (at least for something
@@ -1117,9 +1180,14 @@ def eventLoop():
                 echoOn(True)
                 return
             for i in range(0, len(externalData)):
-                packetize(externalData[i])
+                if s is None:
+                    break
+                try:
+                    packetize(externalData[i])
+                except OSError:
+                    disconnectAGC()
+                    resetPacket()
                 didSomething = True
-                #print (f'keypressed {keypressed} {type(keypressed)} idleclock {idleclock} {type(idleclock)}')
 
 eventLoop()
 
