@@ -13,6 +13,7 @@ class HomeAssistant:
     def __init__(self, path, log=print):
         self.pages = []
         self.values = {}
+        self.units = {}
         self.fetched = 0
         self.log = log
         self.lastError = None
@@ -34,7 +35,9 @@ class HomeAssistant:
         request = urllib.request.Request(self.url + "/api/states/" + entity,
                                          headers={"Authorization": "Bearer " + self.token})
         with urllib.request.urlopen(request, timeout=5) as response:
-            return float(json.load(response)["state"])
+            data = json.load(response)
+        self.units[entity] = data.get("attributes", {}).get("unit_of_measurement", "")
+        return float(data["state"])
 
     def run(self):
         while True:
@@ -50,6 +53,19 @@ class HomeAssistant:
                 self.log("Home Assistant: " + error)
             self.lastError = error
             time.sleep(30)
+
+    # All values as (label, value, unit) for the second display.
+    def rows(self, now):
+        if now - self.fetched > 300:
+            return []
+        rows = []
+        for item in [item for page in self.pages for item in page]:
+            entity = item["entity"]
+            value = self.values.get(entity)
+            label = item.get("label") or entity.split(".")[-1]
+            rows.append((label, "--" if value is None else "%g" % round(value, 1),
+                         self.units.get(entity, "")))
+        return rows
 
     # The page to show at this moment as (page number, 18 characters for
     # R1 to R3), or None while the clock is to be shown.

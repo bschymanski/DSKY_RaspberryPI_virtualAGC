@@ -63,6 +63,7 @@ import struct
 import RPi.GPIO as GPIO
 from replay import Replay, REGISTERS
 from ha import HomeAssistant
+import mcc
 
 
 
@@ -1203,6 +1204,21 @@ def readFromAGC():
         outputFromAGC(channel, value)
     return True
 
+# The second display, in the style of Mission Control. It follows what the DSKY does.
+missionControl = mcc.MissionControl()
+
+def updateMissionControl():
+    if idleclock == 3:
+        elapsed = (time.time() - replayStart) * args.replay_speed
+        missionControl.show(mcc.mission(replay, elapsed, mcc.getText))
+    elif idleclock == 2:
+        text = lambda *fields: "".join(agcTexts.get(f, " ") for f in fields)
+        missionControl.show({"screen": "agc", "prog": text("PROG1", "PROG2"),
+                             "verb": text("VERB1", "VERB2"), "noun": text("NOUN1", "NOUN2"),
+                             "registers": [text(*REGISTERS[i:i + 6]) for i in (0, 6, 12)]})
+    else:
+        missionControl.show({"screen": "clock", "rows": homeAssistant.rows(time.time())})
+
 def eventLoop():
     global idleclock
     didSomething = False
@@ -1211,6 +1227,7 @@ def eventLoop():
         #
         #gettemperature()
         #check_ntp()
+        updateMissionControl()
         if idleclock == 1:
             if keypressed == 0:
                 # keep following the AGC while the clock is shown
