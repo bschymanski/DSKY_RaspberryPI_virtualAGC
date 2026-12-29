@@ -1,7 +1,9 @@
 # A second Nextion display in the style of the Mission Control consoles.
-# It hangs on a USB serial adapter and needs no HMI file: everything, the
-# lettering included, is drawn with lines. A thread does the drawing, so the
-# DSKY never waits for it. "python3 mcc.py" shows a demo.
+# It hangs on a USB serial adapter. The lamps are lettered with the Gorton font,
+# for which the display needs a TFT file with hardware/nextion/fonts/gorton24.zi,
+# gorton24b.zi and gorton64.zi as fonts 0, 1 and 2 (portrait, iso-8859-1).
+# Everything else is drawn with lines. A thread does the drawing, so the DSKY
+# never waits for it. "python3 mcc.py" shows a demo.
 import threading
 import time
 
@@ -13,6 +15,7 @@ BAUDS = (921600, 115200)    # the fastest first, the second if it fails
 # dimmed with "dim", the display misses most of the commands on this wiring.
 BRIGHTNESS = 40
 END = b"\xff\xff\xff"
+GORTON_BOLD = 1             # font number on the display, 24 pixels high
 
 def rgb(r, g, b):
     r, g, b = (round(c * (BRIGHTNESS / 100) ** (1 / 2.2)) for c in (r, g, b))
@@ -277,10 +280,11 @@ class MissionControl:
             x, y = 6 + 133 * (i // 7), 5 + 68 * (i % 7)
             self.panel.fill(x, y, 127, 62, LAMP_COLORS[color])
             lines = name.split()
-            top = y + (62 - 24 * len(lines) + 8) // 2
+            top = y + (62 - 26 * len(lines)) // 2
             for k, line in enumerate(lines):
-                self.panel.text(x + (126 - width(line, 10, 4)) // 2, top + 24 * k, line, w=10, h=16,
-                                color=BLACK if color else LAMP_LETTERS, gap=4, bold=True)
+                self.panel.send('xstr %d,%d,127,24,%d,%d,%d,1,1,1,"%s"' % (
+                    x, top + 26 * k, GORTON_BOLD, BLACK if color else LAMP_LETTERS,
+                    LAMP_COLORS[color], line))
 
     # ---- mission replay ----
     # data: title, get, prog, verb, noun, alt, rate, fwd (text), say, alarm,

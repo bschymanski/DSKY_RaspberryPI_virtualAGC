@@ -136,9 +136,11 @@ during the replay.
 - Connection: USB serial adapter with CH340. Display TX to adapter RX, display RX
   to adapter TX, 5V and GND
 
-Everything is drawn with commands, there are no pages or fonts to upload. The
-drawing needs a portrait screen of 272x480. If the picture is cut off, load an
-empty project with vertical orientation from the Nextion Editor.
+The lamps are lettered with a Gorton font, so the display needs a TFT file. In
+the Nextion Editor, make an empty project for this display with vertical
+orientation (272x480) and iso-8859-1 encoding, add `gorton24.zi`, `gorton24b.zi`
+and `gorton64.zi` from `hardware/nextion/fonts` in this order (fonts 0, 1, 2),
+compile and upload the TFT file. Everything else is drawn with commands.
 
 For another adapter change `PORT` at the top of `mcc.py`, `ls /dev/serial/by-id/`
 shows the name. `BRIGHTNESS` sets the brightness in percent
