@@ -940,6 +940,20 @@ def showPage(page):
             nextion(field, char)
     shownPage = page
 
+# In clock mode PRO shows the lamps on the second display and KEY REL the
+# values of the house again. Any other key ends the clock mode.
+showLamps = False
+
+def clockKey():
+    global showLamps, keypressed, pressedPRO
+    key = get_char_keyboard_nonblock().upper()
+    if key in ("P", "K"):
+        showLamps = key == "P"
+        keypressed = 0
+        pressedPRO = False
+    elif key in ("+", "="):
+        startReplay()
+
 def clock():
     global shownPage, keypressed, idleclock, old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
     if keypressed == 0 and idleclock == 1:
@@ -954,8 +968,7 @@ def clock():
             old_week = week
         showPage(homeAssistant.page(time.time()))
         if shownPage is not None:
-            if get_char_keyboard_nonblock() in ("+", "="):
-                startReplay()
+            clockKey()
             time.sleep(0.1)
             return
         year = now.strftime("%Y")
@@ -1012,8 +1025,7 @@ def clock():
             old_millisecond2 = millisecond[1]
 
 
-        if get_char_keyboard_nonblock() in ("+", "="):
-            startReplay()
+        clockKey()
         time.sleep(0.1)
         #ser.open()
         #hexData= ser.read(20).hex()
@@ -1035,7 +1047,8 @@ def clock():
 
 # Leave AGC mode and show the clock again.
 def returnToClock():
-    global keypressed, idleclock, pressedPRO
+    global keypressed, idleclock, pressedPRO, showLamps
+    showLamps = False
     global old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
     global temp_minute_old, temp_minute_old_ntp
     keypressed = 0
@@ -1207,15 +1220,17 @@ def readFromAGC():
 # The second display, in the style of Mission Control. It follows what the DSKY does.
 missionControl = mcc.MissionControl()
 
+# The LEDs are numbered from the bottom right to the top left.
+def lampColor(led):
+    r, g, b = pixels[led][:3]
+    return "white" if b else "yellow" if r or g else None
+
 def updateMissionControl():
     if idleclock == 3:
         elapsed = (time.time() - replayStart) * args.replay_speed
         missionControl.show(mcc.mission(replay, elapsed, mcc.getText))
-    elif idleclock == 2:
-        text = lambda *fields: "".join(agcTexts.get(f, " ") for f in fields)
-        missionControl.show({"screen": "agc", "prog": text("PROG1", "PROG2"),
-                             "verb": text("VERB1", "VERB2"), "noun": text("NOUN1", "NOUN2"),
-                             "registers": [text(*REGISTERS[i:i + 6]) for i in (0, 6, 12)]})
+    elif idleclock == 2 or showLamps:
+        missionControl.show({"screen": "lamps", "lamps": [lampColor(i) for i in range(num_pixels - 1, -1, -1)]})
     else:
         missionControl.show({"screen": "clock", "groups": homeAssistant.groups(time.time())})
 

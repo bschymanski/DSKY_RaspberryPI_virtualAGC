@@ -9,9 +9,13 @@ import serial
 
 PORT = "/dev/serial/by-id/usb-1a86_USB2.0-Serial-if00-port0"
 BAUDS = (921600, 115200)    # the fastest first, the second if it fails
+# Percent, done with darker colors. The backlight has to stay at 100: when it is
+# dimmed with "dim", the display misses most of the commands on this wiring.
+BRIGHTNESS = 40
 END = b"\xff\xff\xff"
 
 def rgb(r, g, b):
+    r, g, b = (round(c * (BRIGHTNESS / 100) ** (1 / 2.2)) for c in (r, g, b))
     return (r >> 3) << 11 | (g >> 2) << 5 | b >> 3
 
 BLACK = 0
@@ -143,6 +147,12 @@ def wrap(text, length, lines):
 PHASES = {"63": "BRAKING PHASE", "64": "APPROACH PHASE", "66": "LANDING PHASE",
           "68": "TOUCHDOWN"}
 
+# The lamps from top to bottom, first the left column. Two are unused.
+LAMPS = ("UPLINK ACTY", "NO ATT", "STBY", "KEY REL", "OPR ERR", "", "",
+         "TEMP", "GIMBAL LOCK", "PROG", "RESTART", "TRACKER", "ALT", "VEL")
+LAMP_COLORS = {None: rgb(36, 38, 40), "white": rgb(255, 245, 225), "yellow": rgb(255, 190, 40)}
+LAMP_LETTERS = rgb(120, 125, 125)
+
 # The display stands upright, 272 wide and 480 high.
 # plot area of the descent profile
 PX, PY, PW, PH = 40, 256, 224, 98
@@ -154,7 +164,7 @@ class MissionControl:
         threading.Thread(target=self.run, daemon=True).start()
 
     # data: {"screen": "clock", "groups": [(title, [(label, value, unit)])]}
-    #       {"screen": "agc", "prog", "verb", "noun", "registers": [3 strings]}
+    #       {"screen": "lamps", "lamps": [None, "white" or "yellow" for each of LAMPS]}
     #       {"screen": "mission", ...}, see mission()
     def show(self, data):
         self.data = data
@@ -254,20 +264,23 @@ class MissionControl:
                 self.rowsAt.append(y)
                 y += height
 
-    # ---- somebody is using the DSKY ----
-    def agcFrame(self, data):
-        self.header("GUIDANCE COMPUTER", "AGC ONLINE")
-        for x, name in ((24, "PROG"), (116, "VERB"), (208, "NOUN")):
-            self.panel.text(x, 50, name, color=DIM)
-        self.panel.line(0, 122, 271, 122, DIM)
-        for i in range(3):
-            self.panel.text(6, 134 + 100 * i, "R%d" % (i + 1), color=DIM)
+    # ---- the status lamps of the DSKY ----
+    def lampsFrame(self, data):
+        pass
 
-    def agc(self, data):
-        for x, key in ((20, "prog"), (112, "verb"), (204, "noun")):
-            self.field(x, 70, 50, data[key], w=19, h=34, gap=8, bold=True)
-        for i, value in enumerate(data["registers"]):
-            self.field(30, 160 + 100 * i, 222, value, w=28, h=46, gap=10, bold=True)
+    def lamps(self, data):
+        for i, name in enumerate(LAMPS):
+            color = data["lamps"][i]
+            if self.drawn.get(i, "") == color:
+                continue
+            self.drawn[i] = color
+            x, y = 6 + 133 * (i // 7), 5 + 68 * (i % 7)
+            self.panel.fill(x, y, 127, 62, LAMP_COLORS[color])
+            lines = name.split()
+            top = y + (62 - 24 * len(lines) + 8) // 2
+            for k, line in enumerate(lines):
+                self.panel.text(x + (126 - width(line, 10, 4)) // 2, top + 24 * k, line, w=10, h=16,
+                                color=BLACK if color else LAMP_LETTERS, gap=4, bold=True)
 
     # ---- mission replay ----
     # data: title, get, prog, verb, noun, alt, rate, fwd (text), say, alarm,

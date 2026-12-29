@@ -66,8 +66,15 @@ sudo python DSKY_RaspberryPI_virtualAGC/Software/RaspberryPi_DSKY/piDSKY-bs.py
 
 ## Clock, replay and optional extras
 
-While nobody uses the DSKY it shows a clock. Any other key brings back the AGC,
-after 10 minutes without a key press the clock returns (`--idle-minutes`).
+While nobody uses the DSKY it shows a clock. A key brings back the AGC, after
+10 minutes without a key press the clock returns (`--idle-minutes`). Three keys
+have another meaning while the clock is shown:
+
+| Key | Function |
+|---|---|
+| `+` | start the replay |
+| `PRO` | show the status lamps on the second display |
+| `KEY REL` | show the clock and the Home Assistant values there again |
 
 Press `+` while the clock is shown to replay the Apollo 11 landing. It needs no
 yaAGC. The timeline is in `replay/apollo11.json`.
@@ -122,7 +129,8 @@ Use `--ha` for another path of `ha.json`, `ha_token` has to be in the same direc
 ## Second Nextion display (optional)
 
 `mcc.py` draws a screen in the style of the Mission Control consoles: clock and
-Home Assistant values, the AGC registers, or the descent during the replay.
+Home Assistant values, the status lamps while the AGC is used, or the descent
+during the replay.
 
 - Display: Nextion NX4827T043, mounted upright (272x480)
 - Connection: USB serial adapter with CH340. Display TX to adapter RX, display RX
@@ -133,7 +141,9 @@ drawing needs a portrait screen of 272x480. If the picture is cut off, load an
 empty project with vertical orientation from the Nextion Editor.
 
 For another adapter change `PORT` at the top of `mcc.py`, `ls /dev/serial/by-id/`
-shows the name. To test the display, stop `piDSKY-bs.py` and run the demo:
+shows the name. `BRIGHTNESS` sets the brightness in percent
+by using darker colors. Dimming the backlight with `dim` made the display miss
+commands here. To test the display, stop `piDSKY-bs.py` and run the demo:
 
 ```
 cd /home/pi/DSKY_RaspberryPI_virtualAGC/Software/RaspberryPi_DSKY
