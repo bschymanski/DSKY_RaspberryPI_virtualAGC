@@ -61,3 +61,81 @@ start piDSKY-bs.py
 ```
 sudo python DSKY_RaspberryPI_virtualAGC/Software/RaspberryPi_DSKY/piDSKY-bs.py
 ```
+
+`python3 piDSKY-bs.py --help` lists all options.
+
+## Clock, replay and optional extras
+
+While nobody uses the DSKY it shows a clock. Any other key brings back the AGC,
+after 10 minutes without a key press the clock returns (`--idle-minutes`).
+
+Press `+` while the clock is shown to replay the Apollo 11 landing. It needs no
+yaAGC. The timeline is in `replay/apollo11.json`.
+
+The Home Assistant values and the second Nextion display below are both
+optional, the program runs without them.
+
+## Home Assistant values (optional)
+
+In clock mode the DSKY can show values from your Home Assistant. The settings
+and the access token are not part of this repository, you have to create them:
+
+1. Copy the example settings:
+
+```
+mkdir -p /home/pi/.config/dsky
+cp /home/pi/DSKY_RaspberryPI_virtualAGC/Software/RaspberryPi_DSKY/ha.example.json /home/pi/.config/dsky/ha.json
+```
+
+2. Edit `/home/pi/.config/dsky/ha.json`: enter the address of your Home Assistant
+and your own entities. You find their names in Home Assistant under
+Developer Tools > States. Only entities with a number as state work.
+
+3. In Home Assistant open your profile > Security > Long-lived access tokens and
+create a token. It is shown only once. Save it, and nothing else, in the file
+`ha_token` next to `ha.json`:
+
+```
+touch /home/pi/.config/dsky/ha_token
+chmod 600 /home/pi/.config/dsky/ha_token
+nano /home/pi/.config/dsky/ha_token
+```
+
+4. Restart `piDSKY-bs.py`. If something is wrong, it prints a line starting with
+`Home Assistant`.
+
+**Never commit the token.** It has all the rights of the user who created it.
+
+| Setting | Meaning |
+|---|---|
+| `url` | address of Home Assistant |
+| `every`, `show` | the DSKY registers show the values every 60 seconds for 10 seconds |
+| `titles` | one title for each page, on the second display |
+| `pages` | groups of values. The registers R1 to R3 show the first three of a page, the second display shows all |
+| `entity`, `label` | the entity and its name on the second display |
+| `scale` | factor for the registers, which have no decimal point: with 10, 7.4 is shown as +00074 |
+| `digits` | decimal places on the second display. Default 1, for %, ppm and hPa 0 |
+
+The second display has room for 11 values in two groups or 9 in three.
+Use `--ha` for another path of `ha.json`, `ha_token` has to be in the same directory.
+
+## Second Nextion display (optional)
+
+`mcc.py` draws a screen in the style of the Mission Control consoles: clock and
+Home Assistant values, the AGC registers, or the descent during the replay.
+
+- Display: Nextion NX4827T043, mounted upright (272x480)
+- Connection: USB serial adapter with CH340. Display TX to adapter RX, display RX
+  to adapter TX, 5V and GND
+
+Everything is drawn with commands, there are no pages or fonts to upload. The
+drawing needs a portrait screen of 272x480. If the picture is cut off, load an
+empty project with vertical orientation from the Nextion Editor.
+
+For another adapter change `PORT` at the top of `mcc.py`, `ls /dev/serial/by-id/`
+shows the name. To test the display, stop `piDSKY-bs.py` and run the demo:
+
+```
+cd /home/pi/DSKY_RaspberryPI_virtualAGC/Software/RaspberryPi_DSKY
+python3 mcc.py
+```

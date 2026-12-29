@@ -1,0 +1,17 @@
+{
+ "url": "http://homeassistant.local:8123",
+ "every": 60,
+ "show": 10,
+ "titles": ["OUTSIDE", "OFFICE"],
+ "pages": [
+  [
+   {"entity": "sensor.outdoor_temperature", "label": "TEMPERATURE", "scale": 10},
+   {"entity": "sensor.outdoor_humidity", "label": "HUMIDITY"},
+   {"entity": "sensor.rain_today", "label": "RAIN TODAY", "scale": 10}
+  ],
+  [
+   {"entity": "sensor.office_temperature", "label": "TEMPERATURE", "scale": 10},
+   {"entity": "sensor.office_pressure", "label": "PRESSURE", "digits": 1, "scale": 10}
+  ]
+ ]
+}
