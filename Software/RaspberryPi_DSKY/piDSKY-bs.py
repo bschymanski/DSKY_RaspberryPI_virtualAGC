@@ -1217,7 +1217,7 @@ def updateMissionControl():
                              "verb": text("VERB1", "VERB2"), "noun": text("NOUN1", "NOUN2"),
                              "registers": [text(*REGISTERS[i:i + 6]) for i in (0, 6, 12)]})
     else:
-        missionControl.show({"screen": "clock", "rows": homeAssistant.rows(time.time())})
+        missionControl.show({"screen": "clock", "groups": homeAssistant.groups(time.time())})
 
 def eventLoop():
     global idleclock

@@ -9,9 +9,13 @@ import urllib.request
 
 from replay import number, BLANK
 
+# decimal places by unit, all others get one; "digits" in ha.json overrides it
+DIGITS = {"%": 0, "ppm": 0, "hPa": 0}
+
 class HomeAssistant:
     def __init__(self, path, log=print):
         self.pages = []
+        self.titles = []
         self.values = {}
         self.units = {}
         self.fetched = 0
@@ -25,6 +29,7 @@ class HomeAssistant:
             self.url = config["url"].rstrip("/")
             self.every = config.get("every", 60)
             self.show = config.get("show", 10)
+            self.titles = config.get("titles", [])
             self.pages = config["pages"]
         except (OSError, ValueError, KeyError) as msg:
             log("Home Assistant display is off: " + str(msg))
@@ -54,18 +59,23 @@ class HomeAssistant:
             self.lastError = error
             time.sleep(30)
 
-    # All values as (label, value, unit) for the second display.
-    def rows(self, now):
+    # The values for the second display, one group for each page:
+    # [(title, [(label, value, unit)])]
+    def groups(self, now):
         if now - self.fetched > 300:
             return []
-        rows = []
-        for item in [item for page in self.pages for item in page]:
-            entity = item["entity"]
-            value = self.values.get(entity)
-            label = item.get("label") or entity.split(".")[-1]
-            rows.append((label, "--" if value is None else "%g" % round(value, 1),
-                         self.units.get(entity, "")))
-        return rows
+        groups = []
+        for i, page in enumerate(self.pages):
+            rows = []
+            for item in page:
+                entity = item["entity"]
+                value = self.values.get(entity)
+                unit = self.units.get(entity) or ""
+                digits = item.get("digits", DIGITS.get(unit, 1))
+                rows.append((item.get("label") or entity.split(".")[-1],
+                             "--" if value is None else "%.*f" % (digits, value), unit))
+            groups.append((self.titles[i] if i < len(self.titles) else "", rows))
+        return groups
 
     # The page to show at this moment as (page number, 18 characters for
     # R1 to R3), or None while the clock is to be shown.

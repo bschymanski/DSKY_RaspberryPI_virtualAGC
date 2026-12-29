@@ -150,10 +150,10 @@ PX, PY, PW, PH = 40, 256, 224, 98
 class MissionControl:
     def __init__(self, port=PORT, log=print):
         self.port, self.log = port, log
-        self.data = {"screen": "clock", "rows": []}
+        self.data = {"screen": "clock", "groups": []}
         threading.Thread(target=self.run, daemon=True).start()
 
-    # data: {"screen": "clock", "rows": [(label, value, unit)]}
+    # data: {"screen": "clock", "groups": [(title, [(label, value, unit)])]}
     #       {"screen": "agc", "prog", "verb", "noun", "registers": [3 strings]}
     #       {"screen": "mission", ...}, see mission()
     def show(self, data):
@@ -208,6 +208,7 @@ class MissionControl:
 
     # ---- idle: clock and the values of the house ----
     def clockFrame(self, data):
+        self.layout = None
         self.header("MANNED SPACECRAFT CENTER", "HOUSTON")
         self.panel.text(14, 47, "LOCAL TIME", color=DIM)
         self.panel.line(0, 142, 271, 142, DIM)
@@ -217,16 +218,41 @@ class MissionControl:
     def clock(self, data):
         self.field(14, 64, 242, time.strftime("%H:%M:%S"), w=24, h=38, gap=7, bold=True)
         self.field(44, 113, 190, time.strftime("%d.%m.%Y"), w=14, h=20, gap=5)
-        rows = data["rows"][:6]
-        if not rows:
-            self.field(6, 180, 250, "NO DATA", color=AMBER)
+        groups = data["groups"]
+        # titles, names and units are drawn once, until there are others
+        layout = [(title, [(label, unit) for label, _, unit in rows]) for title, rows in groups]
+        if layout != self.layout:
+            self.layout = layout
+            self.houseFrame(layout)
+        for y, (_, value, _) in zip(self.rowsAt, [row for _, rows in groups for row in rows]):
+            w, h, gap = self.valueSize
+            self.field(226, y, 120, value, w=w, h=h, gap=gap, bold=True, right=True)
+
+    def houseFrame(self, layout):
+        p = self.panel
+        p.fill(0, 169, 272, 311)
+        self.drawn = {at: cells for at, cells in self.drawn.items() if at[1] < 169}
+        self.rowsAt = []
+        if not layout:
+            p.text(6, 180, "NO DATA", color=AMBER)
             return
-        self.field(6, 180, 250, "")
-        for i, (label, value, unit) in enumerate(rows):
-            y = 176 + 50 * i
-            self.field(6, y, 260, label, color=DIM)
-            self.field(190, y + 20, 130, value, w=12, h=20, gap=4, bold=True, right=True)
-            self.field(200, y + 26, 66, unit, color=DIM)
+        count = sum(len(rows) for _, rows in layout)
+        height = max(22, min(40, (308 - 30 * len(layout)) // max(1, count)))
+        # many values: smaller digits, so that up to 11 fit in two groups
+        self.valueSize = (14, 22, 5) if height >= 28 else (10, 16, 4)
+        h = self.valueSize[1]
+        y = 170
+        for title, rows in layout:
+            p.text(6, y + 9, title, gap=3, color=AMBER)
+            p.line(14 + width(plain(title), 7, 3), y + 15, 271, y + 15)
+            y += 30
+            for label, unit in rows:
+                if y + h + 4 > 480:
+                    return
+                p.text(6, y + h - 12, label, color=DIM)
+                p.text(236, y + h - 12, unit, color=DIM)
+                self.rowsAt.append(y)
+                y += height
 
     # ---- somebody is using the DSKY ----
     def agcFrame(self, data):
@@ -351,5 +377,5 @@ if __name__ == "__main__":
             break
         time.sleep(0.2)
     time.sleep(3)
-    display.show({"screen": "clock", "rows": [("AUSSEN TEMPERATUR", "4.5", "°C")]})
+    display.show({"screen": "clock", "groups": [("AUSSEN", [("TEMPERATUR", "4.5", "°C")])]})
     time.sleep(8)
