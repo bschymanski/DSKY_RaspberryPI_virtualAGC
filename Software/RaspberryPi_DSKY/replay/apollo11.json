@@ -2,6 +2,8 @@
  "title": "Apollo 11 - Landung",
  "source": "Apollo Lunar Surface Journal, https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.landing.html",
  "note": "Funksprueche gekuerzt. Zwischen den angesagten Werten wird linear interpoliert. Die Verb/Noun-Folge ist rekonstruiert, nicht aufgezeichnet. Register ohne Quelle bleiben leer.",
+ "voice": "apollo11_voice.json",
+  "audio": {"file": "apollo11.mp3", "starts": "102:31:16", "source": "https://apollojournals.org/alsj/a11/a11a1023114-4746.mp3"},
  "tracks": {
   "h": [
    [

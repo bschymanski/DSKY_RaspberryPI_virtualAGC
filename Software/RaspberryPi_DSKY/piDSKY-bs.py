@@ -78,6 +78,10 @@ cli.add_argument("--replay", help="Timeline for the replay, started with + while
 cli.add_argument("--ha", help="Settings for the Home Assistant values on the clock.",
                  default="/home/pi/.config/dsky/ha.json")
 cli.add_argument("--replay-speed", help="Replay speed, 1 = real time.", type=float, default=1)
+cli.add_argument("--mission-time", help="Show the mission time in the replay instead of the time since +.",
+                 action="store_true")
+cli.add_argument("--audio", help="ALSA device for the sound of the replay, none = silent.",
+                 default="plughw:CARD=UACDemoV10")
 args = cli.parse_args()
 
 # Reset the raspberry pi pico, after boot it won't start correctly
@@ -1065,10 +1069,18 @@ def returnToClock():
 # The replay of a mission. idleclock == 3 while it runs.
 replay = None
 replayStart = 0
+replaySound = None
 replayLamps = {"ALT": p_alt, "VEL": p_vel, "PROG": p_prog}
 
+def stopSound():
+    global replaySound
+    if replaySound is not None:
+        replaySound.terminate()
+        replaySound.wait()
+        replaySound = None
+
 def startReplay():
-    global replay, replayStart, keypressed, idleclock
+    global replay, replayStart, replaySound, keypressed, idleclock
     try:
         replay = Replay(args.replay, nextion,
                         lambda name, on: pixels.__setitem__(replayLamps[name], yellow if on else black),
@@ -1084,6 +1096,9 @@ def startReplay():
     pixels.fill(black)
     nextion_clearscreen()
     replayStart = time.time()
+    # the recording only fits in real time
+    if args.audio != "none" and args.replay_speed == 1:
+        replaySound = replay.sound(args.audio)
 
 def gettemperature():
     global temp_minute, temp_minute_old
@@ -1228,7 +1243,7 @@ def lampColor(led):
 def updateMissionControl():
     if idleclock == 3:
         elapsed = (time.time() - replayStart) * args.replay_speed
-        missionControl.show(mcc.mission(replay, elapsed, mcc.getText))
+        missionControl.show(mcc.mission(replay, elapsed, mcc.getText, args.mission_time))
     elif idleclock == 2 or showLamps:
         missionControl.show({"screen": "lamps", "lamps": [lampColor(i) for i in range(num_pixels - 1, -1, -1)]})
     else:
@@ -1264,6 +1279,7 @@ def eventLoop():
             # the last picture stays for a minute
             if get_char_keyboard_nonblock() != "" or time.time() > replayOver + 60:
                 print("Replay ended, back to the clock")
+                stopSound()
                 returnToClock()
             time.sleep(PULSE)
         else:

@@ -79,6 +79,23 @@ have another meaning while the clock is shown:
 Press `+` while the clock is shown to replay the Apollo 11 landing. It needs no
 yaAGC. The timeline is in `replay/apollo11.json`.
 
+The second display shows the time since `+` (`--mission-time` for the time of the
+mission) and everything that was said, taken from the Apollo Lunar Surface
+Journal (`replay/apollo11_voice.json`). Lines marked "(Bord)" were only spoken
+inside the lunar module.
+
+The replay has sound if the recording is there (NASA Public Affairs loop, about
+16 MB, not part of this repository) and `ffmpeg` is installed:
+
+```
+curl -o replay/apollo11.mp3 https://apollojournals.org/alsj/a11/a11a1023114-4746.mp3
+```
+
+It plays on the USB speaker `plughw:CARD=UACDemoV10`. `aplay -L` lists other
+devices for `--audio`, `--audio none` turns the sound off. The volume is set
+with `amixer -c UACDemoV10 set PCM 50%`. If sound and display are apart, change
+`starts` in the timeline: the mission time at which the recording begins.
+
 The Home Assistant values and the second Nextion display below are both
 optional, the program runs without them.
 

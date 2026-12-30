@@ -147,6 +147,16 @@ def wrap(text, length, lines):
         result[-1] = (result[-1] + " " + word).strip()[:length]
     return (result + [""] * lines)[:lines]
 
+# Four lines of a text. A longer one is shown in parts, one after the other,
+# told is the share of its time which has passed (0 to 1).
+def page(text, told):
+    lines = wrap(text, 29, 100)
+    while lines and not lines[-1]:
+        lines.pop()
+    pages = max(1, (len(lines) + 3) // 4)
+    first = 4 * min(pages - 1, int(told * pages))
+    return (lines[first:first + 4] + [""] * 4)[:4]
+
 PHASES = {"63": "BRAKING PHASE", "64": "APPROACH PHASE", "66": "LANDING PHASE",
           "68": "TOUCHDOWN"}
 
@@ -287,7 +297,7 @@ class MissionControl:
                     LAMP_COLORS[color], line))
 
     # ---- mission replay ----
-    # data: title, get, prog, verb, noun, alt, rate, fwd (text), say, alarm,
+    # data: title, label, get, prog, verb, noun, alt, rate, fwd (text), say, told, alarm,
     #       lamps (names), profile [(seconds, feet)], start, end, now (seconds)
     def point(self, data, t, feet):
         span = data["end"] - data["start"]
@@ -297,7 +307,7 @@ class MissionControl:
     def missionFrame(self, data):
         p = self.panel
         self.header(data["title"], "GUIDO / FIDO")
-        p.text(6, 46, "GET", color=DIM)
+        p.text(6, 46, data["label"], color=DIM)
         p.line(0, 96, 271, 96, DIM)
         for x, name in ((24, "PROG"), (116, "VERB"), (208, "NOUN")):
             p.text(x, 103, name, color=DIM)
@@ -336,7 +346,7 @@ class MissionControl:
                 self.panel.line(a[0], a[1], b[0], b[1], TEXT)
                 self.panel.line(a[0], a[1] + 1, b[0], b[1] + 1, TEXT)
             self.flown = now
-        for i, line in enumerate(wrap(plain(data["say"]), 29, 4)):
+        for i, line in enumerate(page(plain(data["say"]), data["told"])):
             self.field(6, 370 + 18 * i, 262, line)
         if data["alarm"]:
             status, color = "--- PROGRAM ALARM " + data["alarm"] + " ---", AMBER
@@ -353,7 +363,7 @@ def altitude(profile, now):
     return profile[0][1] if now < profile[0][0] else profile[-1][1]
 
 # The picture of the mission screen at a moment of a Replay.
-def mission(replay, elapsed, getText):
+def mission(replay, elapsed, getText, missionTime=False):
     now = min(replay.start + elapsed, replay.end)
     state, lamps = replay.state, {}
     for event in replay.events[:replay.next]:
@@ -362,12 +372,20 @@ def mission(replay, elapsed, getText):
         v = replay.value(track, now)
         return "-----" if v is None else "%d" % round(v)
     landed = state.get("prog") == "68"
+    say, told = state.get("say", ""), 0
+    spoken = replay.spoken(replay.start + elapsed)
+    if spoken:
+        say, since, until = spoken
+        # no part stays longer than a few seconds after a pause began
+        told = (replay.start + elapsed - since) / max(1, min(until - since, 15))
     return {"screen": "mission", "title": "APOLLO 11  LM DESCENT",
-            "get": getText(now), "now": now, "start": replay.start, "end": replay.end,
+            "label": "GET" if missionTime else "ZEIT SEIT +",
+            "get": getText(now) if missionTime else "%02d:%02d" % divmod(int(elapsed), 60),
+            "now": now, "start": replay.start, "end": replay.end,
             "prog": state.get("prog", "--"), "verb": state.get("verb", "--"),
             "noun": state.get("noun", "--"), "alt": value("h"),
             "rate": "0" if landed else value("hdot"), "fwd": "0" if landed else value("fwd"),
-            "say": state.get("say", ""), "alarm": state.get("alarm"),
+            "say": say, "told": told, "alarm": state.get("alarm"),
             "lamps": [name for name, on in lamps.items() if on],
             "profile": replay.tracks["h"]}
 

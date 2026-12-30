@@ -2,10 +2,19 @@
 # The timeline is a JSON file, see replay/apollo11.json. The player only calls
 # the functions it is given, so it can be tested without the hardware.
 import json
+import os
+import subprocess
 
 def seconds(get):
     h, m, s = get.split(":")
     return int(h) * 3600 + int(m) * 60 + int(s)
+
+# time since the replay began, as minutes and seconds
+def clock(elapsed):
+    return "%02d:%02d" % divmod(int(elapsed), 60)
+
+def speaker(who, onboard):
+    return who + (" (Bord)" if onboard else "")
 
 REGISTERS = ["R%d_%d" % (r, d) for r in (1, 2, 3) for d in range(1, 7)]
 BLANK = " " * 6
@@ -21,16 +30,56 @@ class Replay:
         with open(path) as f:
             data = json.load(f)
         self.events = data["events"]
+        self.audio = data.get("audio")
+        self.folder = os.path.dirname(os.path.abspath(path))
         self.tracks = {name: [(seconds(t), v) for t, v in points]
                        for name, points in data["tracks"].items()}
         self.text, self.lamp, self.compacty, self.vnblink = text, lamp, compacty, vnblink
         self.log = log
         self.start = seconds(self.events[0]["t"])
+        # everything that was said: time, speaker, words, not sent to Earth
+        self.voice = []
+        if data.get("voice"):
+            with open(os.path.join(self.folder, data["voice"])) as f:
+                self.voice = [(seconds(t), who, words, onboard)
+                              for t, who, words, onboard in json.load(f)]
+        self.said = 0
         self.end = seconds(self.events[-1]["t"])
         self.next = 0
         self.state = {}
         self.shown = {}
         self.lastRegisters = None
+
+    # Plays the recording that belongs to the timeline, in a process of its
+    # own. Returns that process, or None if there is nothing to play.
+    def sound(self, device):
+        if not self.audio:
+            return None
+        path = os.path.join(self.folder, self.audio["file"])
+        if not os.path.exists(path):
+            self.log("No sound, file is missing: " + path)
+            return None
+        # where in the recording the timeline begins
+        skip = max(0, self.start - seconds(self.audio["starts"]))
+        try:
+            # stdin belongs to the keyboard of the DSKY, ffmpeg must not read it
+            return subprocess.Popen(
+                ["ffmpeg", "-nostdin", "-loglevel", "error", "-ss", str(skip),
+                 "-i", path, "-f", "alsa", device], stdin=subprocess.DEVNULL)
+        except OSError as msg:
+            self.log("No sound: " + str(msg))
+            return None
+
+    # What is being said at a moment: (text, lasts from, to), or None
+    def spoken(self, now):
+        said = [i for i, line in enumerate(self.voice) if line[0] <= now]
+        if not said:
+            return None
+        t, who, words, onboard = self.voice[said[-1]]
+        # several can speak within the same second, show them together
+        text = "  ".join(speaker(w, o) + ": " + x for u, w, x, o in self.voice if u == t)
+        later = [line[0] for line in self.voice[said[-1] + 1:]]
+        return text, t, later[0] if later else t + 60
 
     # linear interpolation, None before the first known value
     def value(self, track, now):
@@ -81,8 +130,12 @@ class Replay:
                 self.lamp(name, on)
             if "flash" in event:
                 self.vnblink(1 if event["flash"] else 0)
-            if "say" in event:
-                self.log(event["t"] + "  " + event["say"])
+            if "say" in event and not self.voice:
+                self.log(clock(seconds(event["t"]) - self.start) + "  " + event["say"])
+        while self.said < len(self.voice) and self.voice[self.said][0] <= now:
+            t, who, words, onboard = self.voice[self.said]
+            self.said += 1
+            self.log(clock(t - self.start) + "  " + speaker(who, onboard) + ": " + words)
         for field, key in (("PROG", "prog"), ("VERB", "verb"), ("NOUN", "noun")):
             value = self.state.get(key, "  ")
             self.write(field + "1", value[0])
