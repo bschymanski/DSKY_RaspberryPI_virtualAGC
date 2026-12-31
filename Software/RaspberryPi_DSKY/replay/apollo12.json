@@ -1,0 +1,38 @@
+{
+ "title": "Apollo 12 - Start",
+ "kind": "ascent",
+ "source": "Apollo Flight Journal, https://apollojournals.org/afj/ap12fj/01launch_to_earth_orbit.html; Saturn V flight evaluation report AS-507; Comanche055 (noun 62)",
+ "note": "Altitude and velocity are read off the graphs of the report. The registers show the flown trajectory, not what the computer showed without its platform. The times at which the lamps go out are estimated from the radio traffic.",
+ "voice": "apollo12_voice.json",
+ "audio": {
+  "file": "apollo12.mp3",
+  "starts": "0:00:-20",
+  "source": "https://apollojournals.org/afj/ap12fj/audio/a12a_000_00_00.mp3"
+ },
+ "tracks": {
+ "alt": [["0:00:-10", 0], ["0:00:00", 0.0], ["0:00:20", 0.27], ["0:00:40", 1.62], ["0:00:50", 2.59], ["0:01:06", 4.32], ["0:01:20", 6.75], ["0:01:40", 11.88], ["0:02:00", 17.82], ["0:02:15", 23.76], ["0:02:30", 30.78], ["0:02:42", 37.1], ["0:03:00", 44.28], ["0:03:20", 54.54], ["0:03:45", 64.25], ["0:04:10", 72.35], ["0:04:35", 79.91], ["0:05:00", 86.93]],
+ "vi": [["0:00:-10", 1342], ["0:00:00", 1342], ["0:00:20", 1427], ["0:00:40", 1608], ["0:00:50", 1706], ["0:01:06", 2133], ["0:01:20", 2625], ["0:01:40", 3478], ["0:02:00", 4757], ["0:02:15", 6037], ["0:02:30", 7546], ["0:02:42", 9055], ["0:03:00", 9318], ["0:03:20", 9613], ["0:03:45", 10105], ["0:04:10", 10696], ["0:04:35", 11352], ["0:05:00", 12073]],
+ "hdot": [["0:00:-10", 0], ["0:00:00", 0], ["0:00:10", 82], ["0:00:30", 410], ["0:00:45", 591], ["0:00:58", 656], ["0:01:13", 1055], ["0:01:30", 1558], ["0:01:50", 1804], ["0:02:07", 2406], ["0:02:22", 2843], ["0:02:36", 3199], ["0:02:51", 2424], ["0:03:10", 3117], ["0:03:32", 2362], ["0:03:57", 1969], ["0:04:22", 1837], ["0:04:47", 1706]]
+ },
+ "events": [
+  {"t": "0:00:-10", "prog": "02", "verb": "  ", "noun": "  ", "status": "COUNTDOWN", "sce": "NORMAL"},
+  {"t": "0:00:00", "prog": "11", "verb": "06", "noun": "62", "status": "LIFTOFF"},
+  {"t": "0:00:12", "status": "TOWER CLEAR"},
+  {"t": "0:00:14", "status": "S-IC FLIGHT"},
+  {"t": "0:00:37", "status": "LIGHTNING STRIKE", "telemetry": false, "caution": {"MASTER ALARM": true, "FC 1": true, "FC 2": true, "FC 3": true, "FC DISC": true, "AC BUS 1": true, "AC OVLD 1": true, "AC OVLD 2": true, "BUS A": true, "BUS B": true}},
+  {"t": "0:00:52", "status": "SECOND STRIKE - PLATFORM LOST", "caution": {"ISS": true}, "lamps": {"PROG": true, "GIMBAL LOCK": true, "NO ATT": true}},
+  {"t": "0:01:10", "caution": {"MASTER ALARM": false}},
+  {"t": "0:01:36", "status": "TRY SCE TO AUX"},
+  {"t": "0:01:50", "status": "SCE TO AUX - DATA IS BACK", "telemetry": true, "sce": "AUX"},
+  {"t": "0:02:06", "status": "GO FOR STAGING"},
+  {"t": "0:02:15", "status": "CENTER ENGINE CUTOFF"},
+  {"t": "0:02:20", "status": "RESET FUEL CELLS"},
+  {"t": "0:02:42", "status": "S-IC / S-II STAGING"},
+  {"t": "0:02:48", "status": "S-II FLIGHT"},
+  {"t": "0:03:03", "status": "FUEL CELLS BACK", "caution": {"FC 1": false, "FC 2": false, "FC 3": false, "FC DISC": false}},
+  {"t": "0:03:18", "status": "TOWER JETTISON"},
+  {"t": "0:03:46", "status": "ALL BUSES BACK", "caution": {"FC 1": false, "FC 2": false, "FC 3": false, "FC DISC": false, "AC BUS 1": false, "AC OVLD 1": false, "AC OVLD 2": false, "BUS A": false, "BUS B": false}},
+  {"t": "0:04:00", "status": "S-II FLIGHT"},
+  {"t": "0:04:37"}
+ ]
+}

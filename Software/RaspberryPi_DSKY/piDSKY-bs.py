@@ -73,12 +73,10 @@ cli.add_argument("--host", help="Host address of yaAGC, defaulting to localhost.
 cli.add_argument("--port", help="Port for yaAGC, defaulting to 19798.", type=int)
 cli.add_argument("--slow", help="For use on really slow host systems.")
 cli.add_argument("--idle-minutes", help="Minutes without a key press until the clock returns, 0 = never. Default 10.", type=float, default=10)
-cli.add_argument("--replay", help="Timeline for the replay, started with + while the clock is shown.",
-                 default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "replay", "apollo11.json"))
 cli.add_argument("--ha", help="Settings for the Home Assistant values on the clock.",
                  default="/home/pi/.config/dsky/ha.json")
 cli.add_argument("--replay-speed", help="Replay speed, 1 = real time.", type=float, default=1)
-cli.add_argument("--mission-time", help="Show the mission time in the replay instead of the time since +.",
+cli.add_argument("--mission-time", help="Show the mission time in the landing replay instead of the time since its start.",
                  action="store_true")
 cli.add_argument("--audio", help="ALSA device for the sound of the replay, none = silent.",
                  default="plughw:CARD=UACDemoV10")
@@ -956,8 +954,8 @@ def clockKey():
         showHouse = key == "P"
         keypressed = 0
         pressedPRO = False
-    elif key in ("+", "="):
-        startReplay()
+    elif key in REPLAYS:
+        startReplay(REPLAYS[key])
 
 def clock():
     global shownPage, keypressed, idleclock, old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
@@ -1071,7 +1069,10 @@ def returnToClock():
 replay = None
 replayStart = 0
 replaySound = None
-replayLamps = {"ALT": p_alt, "VEL": p_vel, "PROG": p_prog}
+replayLamps = {"ALT": p_alt, "VEL": p_vel, "PROG": p_prog, "NO ATT": p_no_att,
+               "GIMBAL LOCK": p_gimbal_lock}
+# the simulations, by the key which starts them while the clock is shown
+REPLAYS = {"1": "apollo11.json", "2": "apollo12.json"}
 
 def stopSound():
     global replaySound
@@ -1080,16 +1081,17 @@ def stopSound():
         replaySound.wait()
         replaySound = None
 
-def startReplay():
+def startReplay(name):
     global replay, replayStart, replaySound, keypressed, idleclock
     try:
-        replay = Replay(args.replay, nextion,
-                        lambda name, on: pixels.__setitem__(replayLamps[name], yellow if on else black),
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "replay", name)
+        replay = Replay(path, nextion,
+                        lambda name, on: pixels.__setitem__(replayLamps[name], (white if name == "NO ATT" else yellow) if on else black),
                         nextion_compacty, nextion_vn_blink)
     except (OSError, ValueError, KeyError) as msg:
         print("Cannot load replay: " + str(msg))
         return
-    print("Replay started, any key stops it")
+    print("Replay %s started, any key stops it" % name)
     global shownPage
     shownPage = None
     keypressed = 0

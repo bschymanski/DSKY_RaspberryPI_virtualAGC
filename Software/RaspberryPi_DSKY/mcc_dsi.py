@@ -206,9 +206,46 @@ def mission(c, data):
         c.text(12, 763, mcc.PHASES.get(data["prog"], ""), 24, DIM)
     c.text(12, 788, " ".join(name + " LT" for name in data["lamps"]), 20, AMBER, most=456)
 
+# ---- launch replay ----
+# The caution lamps of the command module which Conrad named.
+CAUTION = ("MASTER ALARM", "ISS", "FC 1", "FC 2", "FC 3", "FC DISC", "AC BUS 1",
+           "AC OVLD 1", "AC OVLD 2", "BUS A", "BUS B")
+
+def ascent(c, data):
+    c.header(data["title"], "BOOSTER / EECOM")
+    c.digits(WIDTH / 2, 124, data["get"], 56)
+    c.line(164, DIM)
+    for x, key in ((80, "prog"), (240, "verb"), (400, "noun")):
+        c.text(x, 184, key, 22, DIM, "m")
+        c.text(x, 220, data[key], 42, align="m")
+    c.line(250, DIM)
+    for i, (name, key) in enumerate((("ALTITUDE NM", "alt"), ("VELOCITY FPS", "vel"),
+                                     ("ALT RATE FPS", "rate"))):
+        c.text(12, 280 + 46 * i, name, 22, DIM, most=230)
+        c.text(466, 280 + 46 * i, data[key], 36, align="r")
+    c.line(402, DIM)
+    for i, name in enumerate(CAUTION + ("SCE " + data["sce"],)):
+        x, y = 8 + 156 * (i % 3), 412 + 46 * (i // 3)
+        lit = name in data["caution"]
+        color = (255, 70, 50) if name == "MASTER ALARM" else AMBER
+        if name == "SCE AUX":
+            lit, color = True, TEXT
+        c.draw.rectangle((x, y, x + 151, y + 40), fill=color if lit else LAMP_COLORS[None])
+        c.text(x + 76, y + 21, name, 20, BLACK if lit else LAMP_LETTERS, "m", most=142)
+    c.line(604, DIM)
+    lines = mcc.wrap(data["say"].upper(), 30, 100)
+    while lines and not lines[-1]:
+        lines.pop()
+    pages = max(1, (len(lines) + 3) // 4)
+    first = 4 * min(pages - 1, int(data["told"] * pages))
+    for i, line in enumerate(lines[first:first + 4]):
+        c.text(12, 628 + 30 * i, line, 24, most=456)
+    c.line(742)
+    c.text(12, 772, data["status"], 26, AMBER, most=456)
+
 def render(data):
     c = Canvas()
-    {"clock": clock, "lamps": lamps, "mission": mission}[data["screen"]](c, data)
+    {"clock": clock, "lamps": lamps, "mission": mission, "ascent": ascent}[data["screen"]](c, data)
     return c.image
 
 # shown until the DSKY sends something: all lamps off

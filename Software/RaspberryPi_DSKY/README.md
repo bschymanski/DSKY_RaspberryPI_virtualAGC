@@ -72,14 +72,25 @@ have another meaning while the clock is shown:
 
 | Key | Function |
 |---|---|
-| `+` | start the replay |
+| `1` | replay the Apollo 11 landing |
+| `2` | replay the Apollo 12 launch |
 | `PRO` | show the clock and the Home Assistant values on the second display |
 | `KEY REL` | show the status lamps there again, as after the start |
 
-Press `+` while the clock is shown to replay the Apollo 11 landing. It needs no
-yaAGC. The timeline is in `replay/apollo11.json`.
+The replays need no yaAGC, any key stops them. The timelines are in
+`replay/apollo11.json` and `replay/apollo12.json`, further ones are added to
+`REPLAYS` in `piDSKY-bs.py`.
 
-The second display shows the time since `+` (`--mission-time` for the time of the
+The Apollo 12 launch shows the lightning strikes, the loss of the platform and
+SCE to AUX. Its recording is `replay/apollo12.mp3` (not part of this
+repository, https://apollojournals.org/afj/ap12fj/audio/a12a_000_00_00.mp3).
+The caution lamps are only drawn by `mcc_dsi.py`.
+
+```
+curl -o replay/apollo12.mp3 https://apollojournals.org/afj/ap12fj/audio/a12a_000_00_00.mp3
+```
+
+The second display shows the time since the start (`--mission-time` for the time of the
 mission) and everything that was said, taken from the Apollo Lunar Surface
 Journal (`replay/apollo11_voice.json`). Lines marked "(Bord)" were only spoken
 inside the lunar module.

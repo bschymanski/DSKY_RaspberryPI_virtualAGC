@@ -4,6 +4,7 @@
 # gorton24b.zi and gorton64.zi as fonts 0, 1 and 2 (portrait, iso-8859-1).
 # Everything else is drawn with lines. A thread does the drawing, so the DSKY
 # never waits for it. "python3 mcc.py" shows a demo.
+import random
 import threading
 import time
 
@@ -296,6 +297,14 @@ class MissionControl:
                     x, top + 26 * k, GORTON_BOLD, BLACK if color else LAMP_LETTERS,
                     LAMP_COLORS[color], line))
 
+    # ---- launch replay, only the DSI display shows all of it ----
+    def ascentFrame(self, data):
+        self.header(data["title"], "BOOSTER / EECOM")
+
+    def ascent(self, data):
+        self.field(6, 62, 250, data["get"], w=18, h=26, gap=6, bold=True)
+        self.field(6, 110, 260, data["status"][:29], color=AMBER)
+
     # ---- mission replay ----
     # data: title, label, get, prog, verb, noun, alt, rate, fwd (text), say, told, alarm,
     #       lamps (names), profile [(seconds, feet)], start, end, now (seconds)
@@ -364,6 +373,8 @@ def altitude(profile, now):
 
 # The picture of the mission screen at a moment of a Replay.
 def mission(replay, elapsed, getText, missionTime=False):
+    if replay.kind == "ascent":
+        return ascent(replay, elapsed)
     now = min(replay.start + elapsed, replay.end)
     state, lamps = replay.state, {}
     for event in replay.events[:replay.next]:
@@ -379,7 +390,7 @@ def mission(replay, elapsed, getText, missionTime=False):
         # no part stays longer than a few seconds after a pause began
         told = (replay.start + elapsed - since) / max(1, min(until - since, 15))
     return {"screen": "mission", "title": "APOLLO 11  LM DESCENT",
-            "label": "GET" if missionTime else "ZEIT SEIT +",
+            "label": "GET" if missionTime else "ZEIT SEIT START",
             "get": getText(now) if missionTime else "%02d:%02d" % divmod(int(elapsed), 60),
             "now": now, "start": replay.start, "end": replay.end,
             "prog": state.get("prog", "--"), "verb": state.get("verb", "--"),
@@ -388,6 +399,36 @@ def mission(replay, elapsed, getText, missionTime=False):
             "say": say, "told": told, "alarm": state.get("alarm"),
             "lamps": [name for name, on in lamps.items() if on],
             "profile": replay.tracks["h"]}
+
+# What was said at a moment, and the share of its time which has passed.
+def speech(replay, elapsed):
+    spoken = replay.spoken(replay.start + elapsed)
+    if not spoken:
+        return "", 0
+    say, since, until = spoken
+    return say, (replay.start + elapsed - since) / max(1, min(until - since, 15))
+
+def ascent(replay, elapsed):
+    now = min(replay.start + elapsed, replay.end)
+    state, caution = replay.state, {}
+    for event in replay.events[:replay.next]:
+        caution.update(event.get("caution", {}))
+    # without the signal conditioning the ground only gets nonsense
+    noise = random.Random(int(now * 3))
+    def value(track, form):
+        v = replay.value(track, now)
+        if not state.get("telemetry", True):
+            return "".join(noise.choice("0123456789?/-%=") for _ in range(5))
+        return "-----" if v is None else form % v
+    say, told = speech(replay, elapsed)
+    return {"screen": "ascent", "title": "APOLLO 12  LAUNCH",
+            "get": "T%s%02d:%02d" % (("-" if now < 0 else "+",) + divmod(int(abs(now)), 60)),
+            "prog": state.get("prog", "--"), "verb": state.get("verb", "--"),
+            "noun": state.get("noun", "--"), "alt": value("alt", "%.1f"),
+            "vel": value("vi", "%d"), "rate": value("hdot", "%d"),
+            "status": state.get("status", ""), "sce": state.get("sce", "NORMAL"),
+            "caution": [name for name, on in caution.items() if on],
+            "say": say, "told": told}
 
 def getText(seconds):
     s = int(seconds)

@@ -30,6 +30,7 @@ class Replay:
         with open(path) as f:
             data = json.load(f)
         self.events = data["events"]
+        self.kind = data.get("kind", "descent")
         self.audio = data.get("audio")
         self.folder = os.path.dirname(os.path.abspath(path))
         self.tracks = {name: [(seconds(t), v) for t, v in points]
@@ -83,8 +84,8 @@ class Replay:
 
     # linear interpolation, None before the first known value
     def value(self, track, now):
-        points = self.tracks[track]
-        if now < points[0][0]:
+        points = self.tracks.get(track)
+        if not points or now < points[0][0]:
             return None
         for (t0, v0), (t1, v1) in zip(points, points[1:]):
             if now < t1:
@@ -97,7 +98,11 @@ class Replay:
         hdot = self.value("hdot", now)
         tenth = lambda v: None if v is None else v * 10
         r = [BLANK, BLANK, BLANK]
-        if noun == "62":      # time from ignition, minutes and seconds
+        if noun == "62" and self.state.get("prog") == "11":
+            # ascent: velocity, altitude rate, altitude in tenths of nautical miles
+            alt = self.value("alt", now)
+            r = [number(self.value("vi", now)), number(hdot), number(tenth(alt))]
+        elif noun == "62":    # time from ignition, minutes and seconds
             left = max(0, int(seconds(self.state["tig"]) - now))
             r[1] = "-%02d %02d" % (left // 60, left % 60)
         elif noun == "63":    # velocity (no source), altitude rate, altitude
