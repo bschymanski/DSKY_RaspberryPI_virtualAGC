@@ -73,8 +73,8 @@ have another meaning while the clock is shown:
 | Key | Function |
 |---|---|
 | `+` | start the replay |
-| `PRO` | show the status lamps on the second display |
-| `KEY REL` | show the clock and the Home Assistant values there again |
+| `PRO` | show the clock and the Home Assistant values on the second display |
+| `KEY REL` | show the status lamps there again, as after the start |
 
 Press `+` while the clock is shown to replay the Apollo 11 landing. It needs no
 yaAGC. The timeline is in `replay/apollo11.json`.
@@ -142,6 +142,18 @@ nano /home/pi/.config/dsky/ha_token
 
 The second display has room for 11 values in two groups or 9 in three.
 Use `--ha` for another path of `ha.json`, `ha_token` has to be in the same directory.
+
+## DSI display instead of the second Nextion (optional)
+
+`mcc_dsi.py` draws the same three screens on an 800x480 DSI display, mounted
+upright. It needs the desktop (X), Pillow and tkinter, and the Gorton OTF files
+in `/home/pi/.fonts`. Start the DSKY with `--dsi`. If the picture is upside
+down, set `ROTATE` in `mcc_dsi.py` to 270, `BRIGHTNESS` there sets the
+backlight. To test without the DSKY:
+
+```
+python3 mcc_dsi.py
+```
 
 ## Second Nextion display (optional)
 

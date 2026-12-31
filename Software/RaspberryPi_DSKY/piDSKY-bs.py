@@ -82,6 +82,7 @@ cli.add_argument("--mission-time", help="Show the mission time in the replay ins
                  action="store_true")
 cli.add_argument("--audio", help="ALSA device for the sound of the replay, none = silent.",
                  default="plughw:CARD=UACDemoV10")
+cli.add_argument("--dsi", help="Second display is a DSI screen (mcc_dsi.py) instead of the Nextion.", action="store_true")
 args = cli.parse_args()
 
 # Reset the raspberry pi pico, after boot it won't start correctly
@@ -944,15 +945,15 @@ def showPage(page):
             nextion(field, char)
     shownPage = page
 
-# In clock mode PRO shows the lamps on the second display and KEY REL the
-# values of the house again. Any other key ends the clock mode.
-showLamps = False
+# In clock mode the second display shows the lamps. PRO shows the clock and
+# the values of the house there, KEY REL the lamps again. Any other key ends the clock mode.
+showHouse = False
 
 def clockKey():
-    global showLamps, keypressed, pressedPRO
+    global showHouse, keypressed, pressedPRO
     key = get_char_keyboard_nonblock().upper()
     if key in ("P", "K"):
-        showLamps = key == "P"
+        showHouse = key == "P"
         keypressed = 0
         pressedPRO = False
     elif key in ("+", "="):
@@ -1051,8 +1052,8 @@ def clock():
 
 # Leave AGC mode and show the clock again.
 def returnToClock():
-    global keypressed, idleclock, pressedPRO, showLamps
-    showLamps = False
+    global keypressed, idleclock, pressedPRO, showHouse
+    showHouse = False
     global old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
     global temp_minute_old, temp_minute_old_ntp
     keypressed = 0
@@ -1233,7 +1234,11 @@ def readFromAGC():
     return True
 
 # The second display, in the style of Mission Control. It follows what the DSKY does.
-missionControl = mcc.MissionControl()
+if args.dsi:
+    import mcc_dsi
+    missionControl = mcc_dsi.MissionControl()
+else:
+    missionControl = mcc.MissionControl()
 
 # The LEDs are numbered from the bottom right to the top left.
 def lampColor(led):
@@ -1244,7 +1249,7 @@ def updateMissionControl():
     if idleclock == 3:
         elapsed = (time.time() - replayStart) * args.replay_speed
         missionControl.show(mcc.mission(replay, elapsed, mcc.getText, args.mission_time))
-    elif idleclock == 2 or showLamps:
+    elif idleclock == 2 or not showHouse:
         missionControl.show({"screen": "lamps", "lamps": [lampColor(i) for i in range(num_pixels - 1, -1, -1)]})
     else:
         missionControl.show({"screen": "clock", "groups": homeAssistant.groups(time.time())})
