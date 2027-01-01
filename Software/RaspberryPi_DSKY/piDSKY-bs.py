@@ -156,17 +156,39 @@ def nextion_dim(arg):
         ser.write(b'\xff\xff\xff')
         ser.close()
 
+# The color of everything that glows on the EL display: red, green, blue, 0 to 255.
+EL_COLOR = (0, 212, 88)
+# the same as the number the Nextion wants
+EL_565 = (EL_COLOR[0] >> 3) << 11 | (EL_COLOR[1] >> 2) << 5 | EL_COLOR[2] >> 3
+
+def nextion_command(command):
+        ser.open()
+        ser.write(command.encode() + b'\xff\xff\xff')
+        ser.close()
+
+# The project in the display is yellow green. These settings last until it is
+# switched off, so they are sent at each start.
+def nextion_colors():
+        digits = ["PROG1", "PROG2", "VERB1", "VERB2", "NOUN1", "NOUN2"]
+        digits += ["R%d_%d" % (r, i) for r in (1, 2, 3) for i in range(1, 7)]
+        # the timer which makes VERB and NOUN blink has its own variables
+        for name in ("font_green.val", "font_color.val"):
+                nextion_command("%s=%d" % (name, EL_565))
+                sleep(0.02)
+        for name in digits + ["j0", "j1", "j2"]:
+                nextion_command("%s.pco=%d" % (name, EL_565))
+                sleep(0.02)
+        # the signs PROG, VERB and NOUN
+        for name in ("t24", "t25", "t26"):
+                nextion_command("%s.bco=%d" % (name, EL_565))
+                sleep(0.02)
+
+# The pictures in the display (p0) are yellow green, so the lit sign is drawn.
 def nextion_compacty(status):
         if status == "0":
-                ser.open()
-                ser.write(b"p0.pic=1")
-                ser.write(b'\xff\xff\xff')
-                ser.close()
+                nextion_command("fill 3,7,100,93,0")
         elif status == "1":
-                ser.open()
-                ser.write(b"p0.pic=2")
-                ser.write(b'\xff\xff\xff')
-                ser.close()
+                nextion_command('xstr 3,7,100,93,2,0,%d,1,1,1,"COMP\\rACTY"' % EL_565)
 
 def nextion_vn_blink(status):
         if status == 0:
@@ -298,6 +320,7 @@ def nextion_testscreen():
 print("Display will be dimmned")
 nextion_dim(20)
 sleep(0.1)
+nextion_colors()
 
 print("Display will be tested")
 nextion_testscreen()
