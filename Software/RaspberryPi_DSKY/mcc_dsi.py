@@ -26,7 +26,7 @@ WIDTH, HEIGHT = 480, 800
 ROTATE = 90
 # Backlight from 0 to 255, darker saves power. Only root can set it, as the
 # DSKY runs.
-BRIGHTNESS = 128
+BRIGHTNESS = 90
 FONTS = "/home/pi/.fonts"
 
 BLACK = (0, 0, 0)
@@ -34,8 +34,8 @@ TEXT = (215, 235, 255)
 DIM = (105, 130, 160)
 GRID = (45, 65, 90)
 AMBER = (255, 176, 0)
-LAMP_COLORS = {None: (36, 38, 40), "white": (255, 245, 225), "yellow": (255, 190, 40)}
-LAMP_LETTERS = (130, 135, 135)
+LAMP_COLORS = {None: (17, 16, 14), "white": (225, 215, 195), "yellow": (230, 170, 35)}
+LAMP_LETTERS = (95, 94, 88)
 
 fonts = {}
 

@@ -961,8 +961,6 @@ def clock():
     global shownPage, keypressed, idleclock, old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
     if keypressed == 0 and idleclock == 1:
         #print (f'keypressed {keypressed} {type(keypressed)} idleclock {idleclock} {type(idleclock)}')
-        pixels[p_stby] = white
-        pixels[p_key_rel] = white
         now = datetime.now() # current date and time
         week = now.strftime("%V")
         if (old_week != week):
