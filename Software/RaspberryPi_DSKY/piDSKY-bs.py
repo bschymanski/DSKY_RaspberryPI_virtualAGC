@@ -63,6 +63,7 @@ import struct
 import RPi.GPIO as GPIO
 from replay import Replay, REGISTERS
 from ha import HomeAssistant
+from panel import Panel, Controller
 import mcc
 
 
@@ -978,7 +979,9 @@ def clockKey():
         keypressed = 0
         pressedPRO = False
     elif key in REPLAYS:
-        startReplay(REPLAYS[key])
+        global replayKey
+        if startReplay(REPLAYS[key]):
+            replayKey = key
 
 def clock():
     global shownPage, keypressed, idleclock, old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
@@ -1072,7 +1075,7 @@ def clock():
 # Leave AGC mode and show the clock again.
 def returnToClock():
     global keypressed, idleclock, pressedPRO, showHouse
-    showHouse = False
+    showHouse = panelHouse
     global old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
     global temp_minute_old, temp_minute_old_ntp
     keypressed = 0
@@ -1090,6 +1093,10 @@ def returnToClock():
 replay = None
 replayStart = 0
 replaySound = None
+replayKey = None
+soundOn = True
+# where the display switch of the panel is, False without a panel
+panelHouse = False
 replayLamps = {"ALT": p_alt, "VEL": p_vel, "PROG": p_prog, "NO ATT": p_no_att,
                "GIMBAL LOCK": p_gimbal_lock}
 # the simulations, by the key which starts them while the clock is shown
@@ -1121,8 +1128,36 @@ def startReplay(name):
     nextion_clearscreen()
     replayStart = time.time()
     # the recording only fits in real time
-    if args.audio != "none" and args.replay_speed == 1:
+    if soundOn and args.audio != "none" and args.replay_speed == 1:
         replaySound = replay.sound(args.audio)
+    return True
+
+# What the switch panel can do, see panel.py
+class PanelActions:
+    def start(self, key):
+        global replayKey
+        stopSound()
+        if startReplay(REPLAYS[key]):
+            replayKey = key
+    def stop(self):
+        stopSound()
+        returnToClock()
+    def running(self):
+        return replayKey if idleclock == 3 else None
+    def replay(self):
+        return replay if idleclock == 3 else None
+    def display(self, house):
+        global showHouse, panelHouse
+        showHouse = panelHouse = house
+    def sound(self, on):
+        global soundOn, replaySound
+        soundOn = on
+        if not on:
+            stopSound()
+        elif idleclock == 3 and replaySound is None and args.audio != "none" and args.replay_speed == 1:
+            replaySound = replay.sound(args.audio, time.time() - replayStart)
+
+panelControl = Controller(Panel(), PanelActions())
 
 def gettemperature():
     global temp_minute, temp_minute_old
@@ -1285,6 +1320,7 @@ def eventLoop():
         #
         #gettemperature()
         #check_ntp()
+        panelControl.poll()
         updateMissionControl()
         if idleclock == 1:
             if keypressed == 0:

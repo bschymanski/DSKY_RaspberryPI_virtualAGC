@@ -191,3 +191,7 @@ commands here. To test the display, stop `piDSKY-bs.py` and run the demo:
 cd /home/pi/DSKY_RaspberryPI_virtualAGC/Software/RaspberryPi_DSKY
 python3 mcc.py
 ```
+
+## Schaltpanel
+
+Optional, mit eigenem Pico am USB: siehe [../pico_panel](../pico_panel/README.md).

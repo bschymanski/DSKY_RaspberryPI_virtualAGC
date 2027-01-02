@@ -413,11 +413,20 @@ def ascent(replay, elapsed):
     state, caution = replay.state, {}
     for event in replay.events[:replay.next]:
         caution.update(event.get("caution", {}))
+    telemetry, sce = state.get("telemetry", True), state.get("sce", "NORMAL")
+    status = state.get("status", "")
+    # with the switch panel, the crew is you
+    if replay.sceSwitch is not None:
+        sce = replay.sceSwitch
+        telemetry = not replay.struck or sce == "AUX"
+        if not telemetry and state.get("sce") == "AUX":
+            status = "TRY SCE TO AUX"
+        caution["MASTER ALARM"] = replay.alarms > replay.acked
     # without the signal conditioning the ground only gets nonsense
     noise = random.Random(int(now * 3))
     def value(track, form):
         v = replay.value(track, now)
-        if not state.get("telemetry", True):
+        if not telemetry:
             return "".join(noise.choice("0123456789?/-%=") for _ in range(5))
         return "-----" if v is None else form % v
     say, told = speech(replay, elapsed)
@@ -426,7 +435,7 @@ def ascent(replay, elapsed):
             "prog": state.get("prog", "--"), "verb": state.get("verb", "--"),
             "noun": state.get("noun", "--"), "alt": value("alt", "%.1f"),
             "vel": value("vi", "%d"), "rate": value("hdot", "%d"),
-            "status": state.get("status", ""), "sce": state.get("sce", "NORMAL"),
+            "status": status, "sce": sce,
             "caution": [name for name, on in caution.items() if on],
             "say": say, "told": told}
 

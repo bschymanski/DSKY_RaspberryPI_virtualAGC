@@ -48,12 +48,17 @@ class Replay:
         self.end = seconds(self.events[-1]["t"])
         self.next = 0
         self.state = {}
+        # for the switch panel: master alarms so far and acknowledged ones,
+        # whether the telemetry was lost, and the SCE switch (None = no panel)
+        self.alarms = self.acked = 0
+        self.struck = False
+        self.sceSwitch = None
         self.shown = {}
         self.lastRegisters = None
 
     # Plays the recording that belongs to the timeline, in a process of its
     # own. Returns that process, or None if there is nothing to play.
-    def sound(self, device):
+    def sound(self, device, elapsed=0):
         if not self.audio:
             return None
         path = os.path.join(self.folder, self.audio["file"])
@@ -61,7 +66,7 @@ class Replay:
             self.log("No sound, file is missing: " + path)
             return None
         # where in the recording the timeline begins
-        skip = max(0, self.start - seconds(self.audio["starts"]))
+        skip = max(0, self.start + elapsed - seconds(self.audio["starts"]))
         try:
             # stdin belongs to the keyboard of the DSKY, ffmpeg must not read it
             return subprocess.Popen(
@@ -131,6 +136,10 @@ class Replay:
             self.next += 1
             changed = True
             self.state.update(event)
+            if event.get("telemetry") is False:
+                self.struck = True
+            if event.get("caution", {}).get("MASTER ALARM") or event.get("lamps", {}).get("PROG"):
+                self.alarms += 1
             for name, on in event.get("lamps", {}).items():
                 self.lamp(name, on)
             if "flash" in event:
