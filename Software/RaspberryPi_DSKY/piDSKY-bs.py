@@ -61,6 +61,7 @@ import neopixel
 #import PySimpleGUI as sg
 import struct
 import RPi.GPIO as GPIO
+import glob
 from replay import Replay, REGISTERS
 from ha import HomeAssistant
 from panel import Panel, Controller
@@ -972,9 +973,25 @@ def showPage(page):
 # the values of the house there, KEY REL the lamps again. Any other key ends the clock mode.
 showHouse = False
 
+# CLR five times in a row, each within SHUTDOWN_PAUSE seconds after the last
+# one, shuts the Raspberry Pi down.
+SHUTDOWN_PAUSE = 3
+clearCount = 0
+lastClear = 0
+
 def clockKey():
-    global showHouse, keypressed, pressedPRO
+    global showHouse, keypressed, pressedPRO, clearCount, lastClear
     key = get_char_keyboard_nonblock().upper()
+    if key == "C":
+        keypressed = 0
+        clearCount = clearCount + 1 if time.time() < lastClear + SHUTDOWN_PAUSE else 1
+        lastClear = time.time()
+        if clearCount >= 5:
+            clearCount = 0
+            shutdown()
+        return
+    if key not in ("", "PR"):
+        clearCount = 0
     if key in ("P", "K"):
         showHouse = key == "P"
         keypressed = 0
@@ -985,6 +1002,32 @@ def clockKey():
             replayKey = key
     elif key == REENTRY_KEY:
         startReentry()
+
+# The displays and LEDs keep their power after the shutdown, so they are made dark.
+def shutdown():
+    print("CLR pressed five times, shutting down")
+    pixels.fill(black)
+    nextion_vn_blink(0)
+    nextion_clearscreen()
+    nextion_dim(0)
+    try:
+        failed = subprocess.call(["shutdown", "-h", "now"]) != 0
+    except OSError as msg:
+        print(msg)
+        failed = True
+    if not failed:
+        if args.dsi:
+            for path in glob.glob("/sys/class/backlight/*/brightness"):
+                try:
+                    with open(path, "w") as f:
+                        f.write("0")
+                except OSError:
+                    pass
+        # the system ends this program
+        time.sleep(60)
+    print("Still running, back to the clock")
+    nextion_dim(20)
+    returnToClock()
 
 def clock():
     global shownPage, keypressed, idleclock, old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2

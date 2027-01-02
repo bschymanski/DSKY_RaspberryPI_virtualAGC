@@ -10,7 +10,7 @@ Einschalten läuft die Uhr.
 | Betriebsart | Starten | Beenden |
 |---|---|---|
 | Uhr | nach dem Einschalten, von selbst nach 10 min ohne Taste im AGC-Betrieb | – |
-| AGC | bei der Uhr eine Taste außer `1` `2` `3` `PRO` `KEY REL` | 5× `RSET` hintereinander, oder 10 min keine Taste drücken |
+| AGC | bei der Uhr eine Taste außer `1` `2` `3` `PRO` `KEY REL` `CLR` | 5× `RSET` hintereinander, oder 10 min keine Taste drücken |
 | Apollo-11-Landung | bei der Uhr `1` | beliebige Taste |
 | Apollo-12-Start | bei der Uhr `2` | beliebige Taste |
 | Spiel Reentry | bei der Uhr `3` | 5× `RSET` hintereinander |
@@ -35,10 +35,18 @@ Werte aus dem Haus: VERB 16, NOUN ist die Nummer der Seite, UPLINK ACTY leuchtet
 | `3` | DSKY des Spiels Reentry |
 | `PRO` | zweites Display: Uhr und Werte aus dem Haus |
 | `KEY REL` | zweites Display: wieder die Lampen |
+| 5× `CLR` | Raspberry Pi herunterfahren, siehe unten |
 | jede andere | AGC-Betrieb. Diese erste Taste weckt nur, der AGC bekommt sie nicht |
 
 Zwei Lampen melden etwas über den Raspberry Pi: TEMP heißt, der Lüfter läuft,
 TRACKER, die Uhrzeit ist nicht mit dem Internet abgeglichen.
+
+### Ausschalten
+
+Bei laufender Uhr 5× `CLR` hintereinander drücken, mit höchstens 3 Sekunden
+Pause dazwischen. Die Anzeigen werden dunkel und der Raspberry Pi fährt
+herunter. Nach etwa 30 Sekunden kann das Netzteil gezogen werden. Zum
+Einschalten das Netzteil wieder einstecken.
 
 ## Wiedergaben (`1` und `2`)
 

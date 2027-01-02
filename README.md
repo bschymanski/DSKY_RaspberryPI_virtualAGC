@@ -50,6 +50,7 @@ While the clock is shown:
 | `2` | replay the Apollo 12 launch, any key stops it |
 | `3` | DSKY of the game Reentry, `RSET` five times ends it |
 | `PRO` / `KEY REL` | second display: house values / status lamps |
+| `CLR` five times | shut down the Raspberry Pi |
 | any other | use the AGC, `RSET` five times ends it |
 
 Everything else, with AGC commands to try, is in the manual:

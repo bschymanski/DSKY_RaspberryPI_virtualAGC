@@ -81,6 +81,7 @@ have another meaning while the clock is shown:
 | `3` | DSKY of the game Reentry, see [../reentry_bridge](../reentry_bridge/README.md) |
 | `PRO` | show the clock and the Home Assistant values on the second display |
 | `KEY REL` | show the status lamps there again, as after the start |
+| `CLR` five times | shut down the Raspberry Pi |
 
 The replays need no yaAGC, any key stops them. The timelines are in
 `replay/apollo11.json` and `replay/apollo12.json`, further ones are added to

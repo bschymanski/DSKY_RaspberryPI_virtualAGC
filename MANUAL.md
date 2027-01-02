@@ -10,7 +10,7 @@ the clock.
 | Mode | Start | End |
 |---|---|---|
 | Clock | after power-on, by itself after 10 min without a key press in AGC mode | – |
-| AGC | while the clock is shown, any key except `1` `2` `3` `PRO` `KEY REL` | `RSET` 5 times in a row, or no key press for 10 min |
+| AGC | while the clock is shown, any key except `1` `2` `3` `PRO` `KEY REL` `CLR` | `RSET` 5 times in a row, or no key press for 10 min |
 | Apollo 11 landing | while the clock is shown, `1` | any key |
 | Apollo 12 launch | while the clock is shown, `2` | any key |
 | The game Reentry | while the clock is shown, `3` | `RSET` 5 times in a row |
@@ -35,10 +35,18 @@ few seconds: VERB 16, NOUN is the number of the page, UPLINK ACTY is lit.
 | `3` | DSKY of the game Reentry |
 | `PRO` | second display: clock and values from the house |
 | `KEY REL` | second display: back to the lamps |
+| `CLR` 5 times | shut down the Raspberry Pi, see below |
 | any other | AGC mode. This first key only wakes the DSKY, the AGC does not receive it |
 
 Two lamps tell something about the Raspberry Pi: TEMP means that the fan is
 running, TRACKER that the time is not synchronized with the internet.
+
+### Switching off
+
+While the clock is shown, press `CLR` 5 times in a row, with at most 3 seconds
+between the keys. The displays go dark and the Raspberry Pi shuts down. After
+about 30 seconds the power supply can be unplugged. To switch on, plug it in
+again.
 
 ## Replays (`1` and `2`)
 
