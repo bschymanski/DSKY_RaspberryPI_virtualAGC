@@ -5,8 +5,8 @@ Computer (AGC), running on a Raspberry Pi with the
 [Virtual AGC](https://www.ibiblio.org/apollo/index.html).
 
 <p align="center">
-  <img src="images/apollo12-lightning.jpg" width="560" alt="DSKY replaying the Apollo 12 launch, with caution lamps lit"><br>
-  <em>Apollo 12, 40 seconds after liftoff: lightning has struck, the caution lamps are lit and the telemetry on the left is garbled.</em>
+  <img src="images/clock-lamps.jpg" width="560" alt="DSKY with the status lamps on the left and the clock on the right"><br>
+  <em>As in the original, with the status lamps on the left. While nobody uses it, the right display is a clock: week 53, the year 2027, 2 January, 12:52 and the seconds.</em>
 </p>
 
 ## What it can do
@@ -29,10 +29,10 @@ A panel with switches for the simulations is in the making.
 <table>
   <tr>
     <td width="50%" valign="top"><img src="images/apollo12-liftoff.jpg" alt="DSKY at the liftoff of Apollo 12"><br><b>Apollo 12 launch:</b> liftoff. Program 11 shows velocity, altitude rate and altitude, the left display the data of the mission and what is being said.</td>
-    <td width="50%" valign="top"><img src="images/apollo11-descent.jpg" alt="DSKY during the Apollo 11 landing"><br><b>Apollo 11 landing:</b> ignition for the descent in program 63, with the altitude profile on the left. COMP ACTY is lit.</td>
+    <td width="50%" valign="top"><img src="images/apollo12-lightning.jpg" alt="DSKY replaying the Apollo 12 launch, with caution lamps lit"><br><b>Apollo 12, 40 seconds after liftoff:</b> lightning has struck, the caution lamps are lit and the telemetry on the left is garbled.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="images/clock-lamps.jpg" alt="DSKY showing the clock and the status lamps"><br><b>Clock with status lamps:</b> week 53, the year 2027, 2 January, 12:52 and the seconds. The left display shows the lamps, all off.</td>
+    <td width="50%" valign="top"><img src="images/apollo11-descent.jpg" alt="DSKY during the Apollo 11 landing"><br><b>Apollo 11 landing:</b> ignition for the descent in program 63, with the altitude profile on the left. COMP ACTY is lit.</td>
     <td width="50%" valign="top"><img src="images/clock-house-values.jpg" alt="DSKY showing the clock and values of the house"><br><b>Clock with house values:</b> after pressing PRO, the left display shows the time and values from Home Assistant, such as temperature and rain.</td>
   </tr>
   <tr>
