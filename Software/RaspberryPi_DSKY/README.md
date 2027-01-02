@@ -66,8 +66,12 @@ sudo python DSKY_RaspberryPI_virtualAGC/Software/RaspberryPi_DSKY/piDSKY-bs.py
 
 ## Clock, replay and optional extras
 
+All keys and some AGC commands to try: [MANUAL.md](../../MANUAL.md),
+in German [HANDBUCH.md](../../HANDBUCH.md).
+
 While nobody uses the DSKY it shows a clock. A key brings back the AGC, after
-10 minutes without a key press the clock returns (`--idle-minutes`). These keys
+10 minutes without a key press the clock returns (`--idle-minutes`), or at once
+after pressing `RSET` five times. These keys
 have another meaning while the clock is shown:
 
 | Key | Function |

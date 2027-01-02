@@ -410,7 +410,7 @@ def parseDskyKey(ch):
     if ch == 'R':
         resetCount += 1
         if resetCount >= 5:
-            print("Exiting ...")
+            resetCount = 0
             return ""
     elif ch != "":
         resetCount = 0
@@ -1420,8 +1420,9 @@ def eventLoop():
             # like a DSKY implementation) it will actually contain only 0 or 1 operations.
             externalData = inputsForAGC()
             if externalData == "":
-                echoOn(True)
-                return
+                print("RSET pressed five times, back to the clock")
+                returnToClock()
+                continue
             for i in range(0, len(externalData)):
                 if s is None:
                     break
