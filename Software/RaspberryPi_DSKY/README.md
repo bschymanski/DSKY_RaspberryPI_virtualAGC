@@ -67,13 +67,14 @@ sudo python DSKY_RaspberryPI_virtualAGC/Software/RaspberryPi_DSKY/piDSKY-bs.py
 ## Clock, replay and optional extras
 
 While nobody uses the DSKY it shows a clock. A key brings back the AGC, after
-10 minutes without a key press the clock returns (`--idle-minutes`). Three keys
+10 minutes without a key press the clock returns (`--idle-minutes`). These keys
 have another meaning while the clock is shown:
 
 | Key | Function |
 |---|---|
 | `1` | replay the Apollo 11 landing |
 | `2` | replay the Apollo 12 launch |
+| `3` | DSKY of the game Reentry, see [../reentry_bridge](../reentry_bridge/README.md) |
 | `PRO` | show the clock and the Home Assistant values on the second display |
 | `KEY REL` | show the status lamps there again, as after the start |
 

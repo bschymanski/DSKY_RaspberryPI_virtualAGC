@@ -64,6 +64,7 @@ import RPi.GPIO as GPIO
 from replay import Replay, REGISTERS
 from ha import HomeAssistant
 from panel import Panel, Controller
+from reentry import Reentry
 import mcc
 
 
@@ -982,6 +983,8 @@ def clockKey():
         global replayKey
         if startReplay(REPLAYS[key]):
             replayKey = key
+    elif key == REENTRY_KEY:
+        startReentry()
 
 def clock():
     global shownPage, keypressed, idleclock, old_week, old_year, old_month, old_day, old_hour, old_minute, old_second, old_millisecond, old_millisecond2
@@ -1125,12 +1128,58 @@ def startReplay(name):
     keypressed = 0
     idleclock = 3
     pixels.fill(black)
+    nextion_vn_blink(0)
     nextion_clearscreen()
     replayStart = time.time()
     # the recording only fits in real time
     if soundOn and args.audio != "none" and args.replay_speed == 1:
         replaySound = replay.sound(args.audio)
     return True
+
+# The DSKY of the game Reentry, see reentry.py. idleclock == 4 while it is shown.
+REENTRY_KEY = "3"
+REENTRY_WAIT = 15       # seconds without the game until the clock returns
+reentryLamps = {"UPLINK ACTY": (p_uplink_acty, white), "NO ATT": (p_no_att, white),
+                "STBY": (p_stby, white), "KEY REL": (p_key_rel, white),
+                "OPR ERR": (p_opr_err, white), "TEMP": (p_temp, yellow),
+                "GIMBAL LOCK": (p_gimbal_lock, yellow), "PROG": (p_prog, yellow),
+                "RESTART": (p_restart, yellow), "TRACKER": (p_tracker, yellow),
+                "ALT": (p_alt, yellow), "VEL": (p_vel, yellow)}
+
+def reentryLamp(name, on):
+    led, color = reentryLamps[name]
+    pixels[led] = color if on else black
+
+reentry = Reentry(nextion, reentryLamp, nextion_compacty, nextion_vn_blink)
+reentryStart = 0
+reentryResets = 0
+
+def startReentry():
+    global shownPage, keypressed, idleclock, reentryStart, reentryResets
+    print("Reentry mode, press RSET five times to leave it")
+    shownPage = None
+    keypressed = 0
+    reentryResets = 0
+    idleclock = 4
+    pixels.fill(black)
+    nextion_clearscreen()
+    reentry.forget()
+    reentryStart = time.time()
+
+# One round of the event loop in Reentry mode
+def reentryRound():
+    global reentryResets
+    key = get_char_keyboard_nonblock().upper()
+    if key == "R":
+        reentryResets += 1
+    elif key not in ("", "PR"):
+        reentryResets = 0
+    reentry.key(key)
+    if reentryResets >= 5 or time.time() > max(reentry.heard, reentryStart) + REENTRY_WAIT:
+        print("Reentry mode ended, back to the clock")
+        returnToClock()
+    elif reentry.connected():
+        reentry.draw()
 
 # What the switch panel can do, see panel.py
 class PanelActions:
@@ -1307,7 +1356,7 @@ def updateMissionControl():
     if idleclock == 3:
         elapsed = (time.time() - replayStart) * args.replay_speed
         missionControl.show(mcc.mission(replay, elapsed, mcc.getText, args.mission_time))
-    elif idleclock == 2 or not showHouse:
+    elif idleclock in (2, 4) or not showHouse:
         missionControl.show({"screen": "lamps", "lamps": [lampColor(i) for i in range(num_pixels - 1, -1, -1)]})
     else:
         missionControl.show({"screen": "clock", "groups": homeAssistant.groups(time.time())})
@@ -1321,6 +1370,7 @@ def eventLoop():
         #gettemperature()
         #check_ntp()
         panelControl.poll()
+        reentry.poll()
         updateMissionControl()
         if idleclock == 1:
             if keypressed == 0:
@@ -1345,6 +1395,11 @@ def eventLoop():
                 print("Replay ended, back to the clock")
                 stopSound()
                 returnToClock()
+            time.sleep(PULSE)
+        elif idleclock == 4:
+            while s is not None and readFromAGC():
+                pass
+            reentryRound()
             time.sleep(PULSE)
         else:
             # a key has been pressed, which means we want to play with the AGC.
